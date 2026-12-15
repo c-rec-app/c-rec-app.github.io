@@ -114,11 +114,24 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
       <p class="muted" style="margin:0">「詳細報告」画面をそのまま選ぶかドラッグしてください。AIがモード・マップ・スコアと、10人分のK/D/A・時間・貢献度を読み取ります。保存前に確認・修正できます。</p>
       <div class="acts">
         <label><input type="file" id="file" accept="image/*" hidden><span class="pri" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;background:var(--gold);color:#17150b;font-weight:700;cursor:pointer">画像を選ぶ</span></label>
+        <button data-act="claudeOpen">自分のClaudeで読み取る</button>
         <button data-act="manual">手入力で登録</button>
       </div>
       <p class="muted" id="readMsg" role="status"></p>
     </div>
     <div id="prev"><svg viewBox="0 0 320 148" aria-hidden="true"><rect x="0" y="0" width="156" height="22" rx="3" fill="#3f7fd6"/><rect x="164" y="0" width="156" height="22" rx="3" fill="#d6504a"/><g fill="#26304a"><rect x="0" y="28" width="156" height="20" rx="3"/><rect x="0" y="52" width="156" height="20" rx="3"/><rect x="0" y="76" width="156" height="20" rx="3"/><rect x="0" y="100" width="156" height="20" rx="3"/><rect x="0" y="124" width="156" height="20" rx="3"/></g><g fill="#3d2428"><rect x="164" y="28" width="156" height="20" rx="3"/><rect x="164" y="52" width="156" height="20" rx="3"/><rect x="164" y="76" width="156" height="20" rx="3"/><rect x="164" y="100" width="156" height="20" rx="3"/><rect x="164" y="124" width="156" height="20" rx="3"/></g><rect x="8" y="34" width="8" height="8" fill="#f0c93a"/><rect x="172" y="34" width="8" height="8" fill="#f0c93a"/></svg></div>
+  </div>
+  <div class="card" id="claudeRead" hidden style="margin-top:16px">
+    <h3>自分のClaudeで読み取る</h3>
+    <ol style="margin:0 0 12px;padding-left:1.3em;line-height:1.8">
+      <li>「読み取り用の文をコピー」を押す</li>
+      <li>「Claudeを開く」で新しいチャットを開き、戦績画面のスクショを添付して、コピーした文を貼り付けて送る</li>
+      <li>Claudeの答えを全部コピーして、下の枠に貼り付けて「読み込む」を押す</li>
+    </ol>
+    <div class="filter" style="margin:0"><button class="pri" data-act="copyPrompt">読み取り用の文をコピー</button><a href="https://claude.ai/new" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;color:inherit;text-decoration:none;font-weight:500">Claudeを開く</a></div>
+    <textarea id="claudeAns" rows="5" style="width:100%;margin-top:12px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:inherit;font:14px/1.4 ui-monospace,monospace" placeholder="ここにClaudeの答えを貼り付け" aria-label="Claudeの答え"></textarea>
+    <div class="filter" style="margin:8px 0 0"><button class="pri" data-act="loadAns">読み込む</button><span class="muted" id="claudeMsg" role="status"></span></div>
+    <p class="muted" style="font-size:13px;margin:6px 0 0">読み取りには、あなたのClaudeのアカウントと利用枠を使います。C-RECに画像は送られません。</p>
   </div>
   <div id="form" style="margin-top:20px"></div>
   <h3 style="margin:28px 0 8px">登録済みの試合</h3>
@@ -277,7 +290,8 @@ button.tc{cursor:pointer;border-color:var(--blue);color:#fff;background:var(--bl
       <tr><td>戦績の手入力・勝率・出欠・カレンダー</td><td>○</td><td>○</td></tr>
       <tr><td>募集一覧を見る・リクエストを送る・トークルーム</td><td>○</td><td>○</td></tr>
       <tr><td>自分たちで募集を出す</td><td>1日1枠</td><td>無制限</td></tr>
-      <tr><td>スクショのAI読み取り</td><td>×</td><td>○</td></tr>
+      <tr><td>スクショ読み取り（自分のClaudeを使う）</td><td>○</td><td>○</td></tr>
+      <tr><td>スクショのAI自動読み取り（アプリ内）</td><td>×</td><td>○</td></tr>
       <tr><td>マップの作戦ボード</td><td>×</td><td>○</td></tr>
     </tbody></table></div>
     <p class="muted" style="font-size:13px;margin:10px 0 0">有料プランのお申し込みは準備中です。</p>
@@ -350,22 +364,25 @@ function parseJson(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)th
 async function readShot(file){
   if(!file||!file.type.startsWith('image/'))return;
   const url=URL.createObjectURL(file);$('#prev').innerHTML='';$('#prev').style.backgroundImage=`url("${url}")`;
-  if(!isPaid()){$('#readMsg').textContent='スクショのAI読み取りは有料プランの機能です。手入力フォームを開きました。';openForm(blank());return}
+  if(!isPaid()){$('#readMsg').textContent='アプリ内の自動読み取りは有料プランの機能です。「自分のClaudeで読み取る」を使うか、手入力で登録してください。';$('#claudeRead').hidden=false;resetPrev();return}
   $('#readMsg').textContent='AIが読み取り中…（10〜30秒ほど）';
   try{
     const b64=await new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ng;r.readAsDataURL(file)});
     const{data:res,error}=await sb.functions.invoke('read-scoreboard',{body:{team_id:TEAM.id,media_type:file.type,image:b64,prompt:PROMPT}});
     if(error||!res||!res.text)throw new Error(error?error.message:'読み取り結果が空でした');
     const j=parseJson(res.text);
-    const row=x=>({ign:x?.ign||'',pid:'',score:x?.score??'',k:x?.k??'',d:x?.d??'',a:x?.a??'',time:x?.time||'',contrib:x?.contrib??''});
-    const f={id:'',date:j.date||today(),time:j.time||'',opponent:'',mode:EN[normEn(j.mode)]||j.mode||MODES[0],map:EN[normEn(j.map)]||j.map||'',ourScore:j.ourScore??'',theirScore:j.theirScore??'',result:j.result||'',us:(j.us||[]).map(row),them:(j.them||[]).map(row)};
-    f.us.forEach(x=>x.pid=matchPlayer(x.ign));
+    const f=formFromJson(j);
     $('#readMsg').textContent='読み取りました。相手チーム名を入れて、数字を確認してから保存してください。';
     openForm(f);
   }catch(e){
     $('#readMsg').textContent='読み取りに失敗しました（'+(e.message||e)+'）。手入力フォームを開きました。';
     openForm(blank());
   }
+}
+function formFromJson(j){
+  const row=x=>({ign:x?.ign||'',pid:'',score:x?.score??'',k:x?.k??'',d:x?.d??'',a:x?.a??'',time:x?.time||'',contrib:x?.contrib??''});
+  const f={id:'',date:j.date||today(),time:j.time||'',opponent:'',mode:EN[normEn(j.mode)]||j.mode||MODES[0],map:EN[normEn(j.map)]||j.map||'',ourScore:j.ourScore??'',theirScore:j.theirScore??'',result:j.result||'',us:(Array.isArray(j.us)?j.us:[]).slice(0,5).map(row),them:(Array.isArray(j.them)?j.them:[]).slice(0,5).map(row)};
+  f.us.forEach(x=>x.pid=matchPlayer(x.ign));return f;
 }
 const blank=()=>{const r=()=>({ign:'',pid:'',score:'',k:'',d:'',a:'',time:'',contrib:''});return{id:'',date:today(),time:'',opponent:'',mode:MODES[0],map:'',ourScore:'',theirScore:'',result:'',us:[r(),r(),r(),r(),r()],them:[r(),r(),r(),r(),r()]}};
 function openForm(f){F=f;renderForm();$('#form').scrollIntoView({behavior:'smooth',block:'start'})}
@@ -745,6 +762,9 @@ document.addEventListener('click',async e=>{
   if(a==='roomList'){curRoom=null;if(msgCh){sb.removeChannel(msgCh);msgCh=null}renderRoom()}
   if(a==='saveRoomCode'){const v=$('#roomCodeIn').value.trim();const{error}=await sb.rpc('set_room_code',{p_room:curRoom,p_code:v});$('#roomMsg').textContent=error?errText(error):'ルームIDを保存しました。相手チームにも表示されます。';await loadRooms()}
   if(a==='copyRoomCode'){try{await navigator.clipboard.writeText($('#roomCodeIn').value);$('#roomMsg').textContent='コピーしました。'}catch(_){$('#roomMsg').textContent='コピーできませんでした。'}}
+  if(a==='claudeOpen'){const c=$('#claudeRead');c.hidden=!c.hidden;if(!c.hidden)c.scrollIntoView({behavior:'smooth',block:'start'})}
+  if(a==='copyPrompt'){try{await navigator.clipboard.writeText(PROMPT);$('#claudeMsg').textContent='コピーしました。Claudeに貼り付けてください。'}catch(_){$('#claudeAns').value=PROMPT;$('#claudeAns').select();$('#claudeMsg').textContent='自動でコピーできませんでした。枠に出した文を全部選んでコピーしてください。'}}
+  if(a==='loadAns'){try{const f=formFromJson(parseJson($('#claudeAns').value));$('#claudeAns').value='';$('#claudeMsg').textContent='';$('#readMsg').textContent='読み込みました。相手チーム名を入れて、数字を確認してから保存してください。';openForm(f)}catch(_){$('#claudeMsg').textContent='読み込めませんでした。Claudeの答えを最初から最後まで全部貼り付けてください。'}}
   if(a==='manual'){$('#readMsg').textContent='';openForm(blank())}
   if(a==='cancelForm'){F=null;renderForm();resetPrev()}
   if(a==='saveMatch')saveMatch();
