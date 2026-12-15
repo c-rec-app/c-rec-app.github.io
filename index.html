@@ -289,10 +289,11 @@ button.tc{cursor:pointer;border-color:var(--blue);color:#fff;background:var(--bl
     <div class="scroll"><table><thead><tr><th>機能</th><th>無料</th><th>有料</th></tr></thead><tbody>
       <tr><td>戦績の手入力・勝率・出欠・カレンダー</td><td>○</td><td>○</td></tr>
       <tr><td>募集一覧を見る・リクエストを送る・トークルーム</td><td>○</td><td>○</td></tr>
-      <tr><td>自分たちで募集を出す</td><td>1日1枠</td><td>無制限</td></tr>
+      <tr><td>自分たちで募集を出す</td><td>○</td><td>○</td></tr>
       <tr><td>スクショ読み取り（自分のClaudeを使う）</td><td>○</td><td>○</td></tr>
       <tr><td>スクショのAI自動読み取り（アプリ内）</td><td>×</td><td>○</td></tr>
-      <tr><td>マップの作戦ボード</td><td>×</td><td>○</td></tr>
+      <tr><td>マップの作戦ボード（自分のClaudeで使う）</td><td>○</td><td>○</td></tr>
+      <tr><td>マップの作戦ボード（アプリ内）</td><td>×</td><td>○</td></tr>
     </tbody></table></div>
     <p class="muted" style="font-size:13px;margin:10px 0 0">有料プランのお申し込みは準備中です。</p>
   </div>
@@ -480,7 +481,10 @@ async function setMapImage(k,file){
 }
 function renderMaps(){
   const out=$('#mapsOut');
-  if(curMap&&!isPaid()){out.innerHTML=`<div class="card"><button data-act="mapBack">‹ マップ一覧</button><h3 style="margin-top:14px">作戦ボードは有料プランの機能です</h3><p class="muted">有料プランにすると、マップの上で5対5の駒を動かしたり線を引いたりして、反省会に使えます。</p></div>`;return}
+  if(!isPaid()){out.innerHTML=`<div class="card"><h3>作戦ボードは、自分のClaudeで使います</h3><p style="margin:0 0 12px">マップの上で5対5の駒を動かしたり線を引いたりできるボードです。下のファイルをClaudeに渡して公開すると、チームの代表がボードの持ち主になり、招待したメンバーの画面にも同じボードが映ります。</p>
+  <ol style="margin:0 0 14px;padding-left:1.3em;line-height:1.8"><li>「ファイルをダウンロード」を押して、zipを保存する（解凍しなくてOK）</li><li>Claudeアプリで新しいチャットを開き、zipを添付して、「公開用の文をコピー」でコピーした文を送る</li><li>公開されたページを開いて使う。メンバーへの共有は、スマホのブラウザで claude.ai を開いて「共有」から行う</li></ol>
+  <div class="filter" style="margin:0"><a href="board/C-REC-board.zip" download style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;background:var(--gold);color:#17150b;font-weight:700;text-decoration:none">ファイルをダウンロード</a><button data-act="copyBoardPrompt">公開用の文をコピー</button><span class="muted" id="boardMsg" role="status"></span></div>
+  <p class="muted" style="font-size:13px;margin:10px 0 0">ボードを動かせるのはページの持ち主だけで、メンバーは見る形になります。詳しい手順はzipの中の「手順.txt」にあります。</p></div>`;return}
   if(!curMap){out.innerHTML=`<p class="muted" style="margin-top:0">マップを選ぶと作戦ボードが開きます。駒を動かしたり線を引いたりした内容はチーム全員の画面に反映されます。マップの画像は、ボードを開いて「マップ画像を設定」から各チームで入れてください（ゲーム内のミニマップのスクショなど）。${isPaid()?'':'<b>作戦ボードは有料プランの機能です。</b>'}</p>${POOL.map(([t,ks])=>`<h3 class="poolh">${t}<span class="muted">${ks.length}マップ</span></h3><div class="mgrid">${ks.map(k=>{const n=(MAPS.find(m=>m[0]===k)||[])[1];return`<button class="mcard" data-act="openMap" data-k="${k}">${mapImg(k,'')}<b>${n}</b></button>`}).join('')}</div>`).join('')}`;return}
   if(busy)return;
   const name=(MAPS.find(m=>m[0]===curMap)||[])[1]||'',b=boardOf(curMap);
@@ -573,7 +577,7 @@ const later=()=>{clearTimeout(renderT);renderT=setTimeout(render,60)};
 function renderTSel(){
   const all=[...new Set([...TIMES,...selTimes])].sort();
   $('#tSel').innerHTML=all.map(t=>`<button data-act="tTog" data-t="${h(t)}" aria-pressed="${selTimes.has(t)}" class="num" style="font-size:18px">${h(t)}</button>`).join('');
-  $('#planNote').textContent=isPaid()?'':'無料プランでは、1日1枠まで募集できます。';
+  $('#planNote').textContent='';
 }
 function chip(s,own){
   const t=h(s.s_time);
@@ -762,6 +766,7 @@ document.addEventListener('click',async e=>{
   if(a==='roomList'){curRoom=null;if(msgCh){sb.removeChannel(msgCh);msgCh=null}renderRoom()}
   if(a==='saveRoomCode'){const v=$('#roomCodeIn').value.trim();const{error}=await sb.rpc('set_room_code',{p_room:curRoom,p_code:v});$('#roomMsg').textContent=error?errText(error):'ルームIDを保存しました。相手チームにも表示されます。';await loadRooms()}
   if(a==='copyRoomCode'){try{await navigator.clipboard.writeText($('#roomCodeIn').value);$('#roomMsg').textContent='コピーしました。'}catch(_){$('#roomMsg').textContent='コピーできませんでした。'}}
+  if(a==='copyBoardPrompt'){const t='添付のzipの中の index.html を、そのまま1つのアーティファクトとして公開してください。\n中身は書き換えないでください。\n公開したら、このページに db と user の機能を宣言してください。';try{await navigator.clipboard.writeText(t);$('#boardMsg').textContent='コピーしました。'}catch(_){$('#boardMsg').textContent='コピーできませんでした。zipの中の手順.txtの文を使ってください。'}}
   if(a==='claudeOpen'){const c=$('#claudeRead');c.hidden=!c.hidden;if(!c.hidden)c.scrollIntoView({behavior:'smooth',block:'start'})}
   if(a==='copyPrompt'){try{await navigator.clipboard.writeText(PROMPT);$('#claudeMsg').textContent='コピーしました。Claudeに貼り付けてください。'}catch(_){$('#claudeAns').value=PROMPT;$('#claudeAns').select();$('#claudeMsg').textContent='自動でコピーできませんでした。枠に出した文を全部選んでコピーしてください。'}}
   if(a==='loadAns'){try{const f=formFromJson(parseJson($('#claudeAns').value));$('#claudeAns').value='';$('#claudeMsg').textContent='';$('#readMsg').textContent='読み込みました。相手チーム名を入れて、数字を確認してから保存してください。';openForm(f)}catch(_){$('#claudeMsg').textContent='読み込めませんでした。Claudeの答えを最初から最後まで全部貼り付けてください。'}}
