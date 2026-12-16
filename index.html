@@ -99,7 +99,7 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
 <header class="top"><div class="wrap">
   <div class="row"><h1>C-<b>REC</b> <span id="teamIco" style="font-size:.55em;vertical-align:middle"></span> <span id="teamTag" style="font-size:.55em;color:#c6ccd8;font-weight:600"></span></h1><span id="status">読み込み中…</span></div>
   <nav class="tabs" id="tabs">
-    <a href="#read">戦績を登録</a><a href="#cal">カレンダー</a><a href="#team">自チーム総合</a><a href="#opp">相手別</a><a href="#members">メンバー</a><a href="#maps">マップ</a><a href="#att">出欠</a><a href="#recruit">募集</a><a href="#room">トーク</a><a href="#settings">設定</a>
+    <a href="#read">戦績を登録</a><a href="#att">出欠</a><a href="#recruit">募集</a><a href="#room">トーク</a><a href="#cal">カレンダー</a><a href="#team">自チーム総合</a><a href="#opp">相手別</a><a href="#members">メンバー</a><a href="#maps">マップ</a><a href="#settings">設定</a>
   </nav>
 </div></header>
 
@@ -115,6 +115,7 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
 </style>
 <main class="band"><div class="wrap">
 <section class="view" id="v-read">
+  <div class="card nudge" id="memNudge" hidden><b>まずはメンバーを登録しましょう</b><p style="margin:4px 0 10px">戦績のスクショに出る名前（IGN）を、登録したメンバーに自動で紐づけます。先に全員の名前・UID・今のIGNを登録しておくと、読み取りがそのまま集計に入ります。</p><button class="pri" data-act="goMembers">メンバーを登録する</button></div>
   <div class="card" style="margin-bottom:14px">
     <div class="filter" style="margin:0"><label>チーム名<input id="teamName" placeholder="自分たちのチーム名" maxlength="40"></label><button data-act="saveTeam">保存</button><span class="muted" id="teamMsg" role="status"></span></div>
     <h3 style="margin:16px 0 6px">本日のスクリム</h3>
@@ -123,13 +124,14 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
   <div class="drop" id="drop">
     <div>
       <h2>戦績画面のスクショを入れる</h2>
-      <p class="muted" style="margin:0">「詳細報告」画面のスクショを、自分のClaudeで読み取るのがおすすめです（無料）。何枚かまとめて送っても、1試合ずつ登録できます。保存前に確認・修正できます。</p>
+      <p class="muted" style="margin:0">「詳細報告」画面のスクショを、自分のClaudeで読み取るのがおすすめです（無料）。何枚まとめて送っても、1試合ずつ自動で登録されます。登録後に「修正」で直せます。</p>
       <div class="acts" style="flex-direction:column;align-items:stretch;max-width:340px">
         <button class="pri" data-act="claudeOpen">自分のClaudeで読み取る</button>
         <label style="display:flex"><input type="file" id="file" accept="image/*" hidden><span style="flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:500;cursor:pointer">画像を選ぶ</span></label>
         <button data-act="manual">手入力で登録</button>
       </div>
       <p class="muted" id="readMsg" role="status"></p>
+      <div id="batchOut"></div>
     </div>
     <div id="prev"><svg viewBox="0 0 320 148" aria-hidden="true"><rect x="0" y="0" width="156" height="22" rx="3" fill="#3f7fd6"/><rect x="164" y="0" width="156" height="22" rx="3" fill="#d6504a"/><g fill="#26304a"><rect x="0" y="28" width="156" height="20" rx="3"/><rect x="0" y="52" width="156" height="20" rx="3"/><rect x="0" y="76" width="156" height="20" rx="3"/><rect x="0" y="100" width="156" height="20" rx="3"/><rect x="0" y="124" width="156" height="20" rx="3"/></g><g fill="#3d2428"><rect x="164" y="28" width="156" height="20" rx="3"/><rect x="164" y="52" width="156" height="20" rx="3"/><rect x="164" y="76" width="156" height="20" rx="3"/><rect x="164" y="100" width="156" height="20" rx="3"/><rect x="164" y="124" width="156" height="20" rx="3"/></g><rect x="8" y="34" width="8" height="8" fill="#f0c93a"/><rect x="172" y="34" width="8" height="8" fill="#f0c93a"/></svg></div>
   </div>
@@ -139,7 +141,7 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
       <li><div><b>Claudeを開く</b><div class="muted" id="openNote">読み取りの指示が入った状態で、Claudeの新しいチャットが開きます。</div><button class="pri" data-act="openClaude" style="margin-top:8px">Claudeを開く</button></div></li>
       <li><div><b>指示とスクショを送る</b><div class="muted">入っている指示はそのまま送ってOKです。Claudeが「指示を受け取りました」と答えたら、同じチャットに戦績画面のスクショを送ります（何枚まとめてもOK。指示と一緒に送っても大丈夫です）。<span id="pasteHint">入力欄に指示が入っていなければ、入力欄を長押しして「ペースト」してから送ってください。</span><br>次からは、そのチャットを開いてスクショだけ送ればOKです。</div></div></li>
       <li><div><b>答えをコピーする</b><div class="muted">Claudeの答えが出たら、答えの下にあるコピーボタンを押します。</div></div></li>
-      <li><div><b>C-RECに戻って読み込む</b><div class="muted">押すと確認画面が開きます。名前と数字を確かめて保存してください。</div><button class="pri" data-act="pasteAns" style="margin-top:8px">貼り付けて読み込む</button></div></li>
+      <li><div><b>C-RECに戻って読み込む</b><div class="muted">押すと、読み取った試合が1試合ずつ自動で登録されます。相手チーム名がわからないときだけ、入力を聞かれます。</div><button class="pri" data-act="pasteAns" style="margin-top:8px">貼り付けて読み込む</button></div></li>
     </ol>
     <p class="muted" id="claudeMsg" role="status" style="margin:10px 0 0"></p>
     <details class="more"><summary>「貼り付けて読み込む」がうまくいかないとき</summary>
@@ -218,6 +220,7 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
 @media(max-width:700px){.mem{grid-template-columns:1fr 1fr}.mem .al{grid-column:1/-1}}
 </style>
 <section class="view" id="v-members">
+  <div class="card nudge" id="memNudge2" hidden><b>はじめに：チームのメンバーを登録します</b><p style="margin:4px 0 0">下の「メンバーを追加」に、1人ずつ表示名・UID・今のIGNを入れて「追加」を押してください。IGNはゲーム内の名前を記号までそのまま入れると、スクショから自動で紐づきます。全員入れたら「戦績を登録」タブへ進みます。</p></div>
   <div class="card">
     <h3>メンバーを追加</h3>
     <div class="filter" style="margin:0"><label>表示名<input id="mName"></label><label>UID<input id="mUid" inputmode="numeric"></label><label>今のIGN<input id="mIgn"></label><button class="pri" data-act="addMem">追加</button></div>
@@ -288,6 +291,8 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
 details.more{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 details.more summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px}
 .btnlink{color:var(--gold);font-weight:700}
+.nudge{border-left:4px solid var(--gold);margin-bottom:14px}
+.bres{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .secH{display:flex;align-items:center;gap:8px;margin:22px 0 8px;font-size:13px;font-weight:700;color:var(--gold);letter-spacing:.06em}
 .secH::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--gold)}
 img.tdot{object-fit:cover;background:var(--line);padding:0}
@@ -469,10 +474,49 @@ let QUEUE=[],QTOTAL=0,QSAVED=0,lastOpp='';
 function loadAnswer(text){
   const list=parseAny(text).filter(x=>x&&typeof x==='object'&&(Array.isArray(x.us)||x.mode||x.map));
   if(!list.length)throw new Error('empty');
-  QTOTAL=list.length;QSAVED=0;QUEUE=list.slice(1);lastOpp='';openFromJson(list[0]);
+  BATCH=list.map(formFromJson);F=null;renderForm();
+  BATCH.forEach(f=>{f.opponent=guessOpp(f)});
+  if(BATCH.every(f=>f.opponent))autoSaveBatch();else renderBatchAsk();
+}
+let BATCH=[],BATCHRES=null,lastOppDay='';
+function guessOpp(f){
+  const day=sd(f),ev=allEv().filter(e=>e.type==='スクリム'&&e.date===day&&e.opponent).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  if(!ev.length)return lastOpp&&lastOppDay===day?lastOpp:'';
+  if(ev.length===1||!f.time)return ev[0].opponent;
+  const t=f.time<'02:00'?'24'+f.time.slice(2):f.time;let pick=ev[0];
+  for(const e of ev){const et=(e.time||'00:00')<'02:00'?'24'+(e.time||'').slice(2):(e.time||'00:00');if(et<=t)pick=e}
+  return pick.opponent;
+}
+const bLine=f=>`<b class="num">${h((f.date||'').slice(5).replace('-','/'))} ${h(f.time||'')}</b><span>${h(f.mode)}</span><span>${h(f.map||'')}</span><span class="num">${h(f.ourScore??'')}-${h(f.theirScore??'')}</span>`;
+function renderBatchAsk(){
+  const opps=[...new Set(BATCH.map(f=>f.opponent).filter(Boolean))];
+  $('#readMsg').textContent=`${BATCH.length}試合分を読み取りました。相手チーム名を入れると、まとめて登録します。`;
+  $('#batchOut').innerHTML=`<div class="card" style="margin-top:8px"><h3>${BATCH.length}試合をまとめて登録</h3>${BATCH.map((f,i)=>`<div class="bres"><span class="muted">${i+1}.</span>${bLine(f)}</div>`).join('')}
+  <div class="filter" style="margin:12px 0 0"><label>相手チーム<input id="bOpp" list="oppList" value="${h(opps[0]||'')}" placeholder="相手チーム名"></label><button class="pri" data-act="batchSave">まとめて登録</button><button data-act="batchOneByOne">1試合ずつ確認する</button></div><p class="muted" style="margin:6px 0 0;font-size:13px">相手チームが試合ごとに違うときは「1試合ずつ確認する」を選んでください。</p></div>`;
+  $('#batchOut').scrollIntoView({behavior:'smooth',block:'start'});
+}
+const sameMatch=f=>S.matches.find(m=>m.date===f.date&&m.time===f.time&&f.time&&m.mode===f.mode&&String(m.ourScore)===String(f.ourScore)&&String(m.theirScore)===String(f.theirScore));
+async function autoSaveBatch(opp){
+  const res=[],miss=new Set();
+  for(const f of BATCH){
+    if(opp)f.opponent=opp;
+    const dup=sameMatch(f);if(dup){res.push({f,id:dup.id,dup:true});continue}
+    f.us.forEach(x=>{if(x.ign&&!x.pid)miss.add(x.ign)});
+    const id=await storeForm(f);res.push({f,id});
+  }
+  {const L=BATCH[BATCH.length-1];lastOpp=L.opponent||lastOpp;lastOppDay=sd(L)}
+  BATCHRES={res,miss:[...miss]};BATCH=[];resetPrev();renderBatchResult();
+}
+function renderBatchResult(){
+  if(!BATCHRES){$('#batchOut').innerHTML='';return}
+  const{res,miss}=BATCHRES,saved=res.filter(r=>!r.dup).length,dups=res.length-saved;
+  $('#readMsg').textContent=saved?`${saved}試合を自動で登録しました。${dups?`（${dups}試合はすでに登録済みのため飛ばしました）`:''}`:'この試合はすべて登録済みでした。';
+  $('#batchOut').innerHTML=`<div class="card" style="margin-top:8px"><h3>登録した試合</h3>${res.map((r,i)=>{const m=S.matches.find(x=>x.id===r.id)||{};return`<div class="bres"><span class="muted">${i+1}.</span>${bLine(r.f)}${m.result?resTag(m.result):''}<span>vs <b>${h(m.opponent||r.f.opponent)}</b></span>${r.dup?'<span class="muted">登録済み</span>':''}<button class="mini" data-act="editMatch" data-id="${h(r.id)}" style="margin-left:auto">修正</button></div>`}).join('')}
+  <div class="filter" style="margin:12px 0 0"><label>相手チーム名をまとめて変える<input id="bOpp2" list="oppList" value="${h(res[0]?.f.opponent||'')}"></label><button data-act="batchRename">変更</button><button data-act="batchClose">閉じる</button></div>
+  ${miss.length?`<p class="pnote" style="margin-top:10px">メンバーに紐づかなかった名前：<b>${miss.map(h).join('、')}</b><br>チームの人なら「メンバー」タブで、その人のIGNに追加してください。追加すると次から自動で紐づきます（この試合は「修正」から選び直せます）。</p>`:''}</div>`;
 }
 function openFromJson(j){
-  const f=formFromJson(j);if(QTOTAL>1){f._qi=QTOTAL-QUEUE.length;if(lastOpp)f.opponent=lastOpp}
+  const f=j&&j._form?j._form:formFromJson(j);if(QTOTAL>1){f._qi=QTOTAL-QUEUE.length;if(lastOpp)f.opponent=lastOpp}
   $('#readMsg').textContent=QTOTAL>1?`${QTOTAL}試合分を読み込みました。${f._qi}試合目を確認して保存してください。`:'読み込みました。相手チーム名を入れて、数字を確認してから保存してください。';
   openForm(f);
 }
@@ -513,22 +557,29 @@ function renderForm(){
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="pri" data-act="saveMatch">${F._qi&&QUEUE.length?'保存して次へ':'この内容で保存'}</button><button data-act="cancelForm">${F._qi&&QUEUE.length?'この試合は保存しない':'やめる'}</button><span class="muted" id="formMsg"></span></div>`;
 }
 function readForm(){for(const el of $$('#form [data-f]')){const p=el.dataset.f.split('.');if(p.length===1)F[p[0]]=el.value;else F[p[0]][+p[1]][p[2]]=el.value}}
-async function saveMatch(){
-  readForm();
-  if(!F.opponent.trim()){$('#formMsg').textContent='相手チーム名を入れてください。';$('#form [data-f=opponent]').focus();return}
+async function storeForm(f){
   const n=v=>v===''||v==null?null:Number(v);
-  for(const x of F.us){
+  for(const x of f.us){
     if(!x.ign&&!x.pid)continue;
     if(x.pid==='new'){const p={id:newId(),name:x.ign,uid:'',aliases:[x.ign]};await put('players',p);x.pid=p.id}
     else if(x.pid){const p=S.players.find(q=>q.id===x.pid);if(p&&x.ign&&!(p.aliases||[]).some(a=>norm(a)===norm(x.ign)))await put('players',{...p,aliases:[...(p.aliases||[]),x.ign]})}
   }
-  const os=n(F.ourScore),ts=n(F.theirScore);
-  const result=F.result||(os==null||ts==null?'draw':os>ts?'win':os<ts?'lose':'draw');
-  const row=x=>({ign:x.ign,pid:x.pid||'',score:n(x.score),k:n(x.k),d:n(x.d),a:n(x.a),time:F.mode==='ハードポイント'?sec(x.time):null,contrib:n(x.contrib)});
-  await put('matches',{id:F.id||newId(),date:F.date,time:F.time,opponent:F.opponent.trim(),mode:F.mode,map:F.map.trim(),ourScore:os,theirScore:ts,result,us:F.us.filter(x=>x.ign||x.pid).map(row),them:F.them.filter(x=>x.ign).map(row)});
-  lastOpp=F.opponent.trim();QSAVED++;F=null;renderForm();resetPrev();
+  const os=n(f.ourScore),ts=n(f.theirScore);
+  const result=f.result||(os==null||ts==null?'draw':os>ts?'win':os<ts?'lose':'draw');
+  const row=x=>({ign:x.ign,pid:x.pid||'',score:n(x.score),k:n(x.k),d:n(x.d),a:n(x.a),time:f.mode==='ハードポイント'?sec(x.time):null,contrib:n(x.contrib)});
+  const id=f.id||newId();
+  await put('matches',{id,date:f.date,time:f.time,opponent:(f.opponent||'').trim(),mode:f.mode,map:(f.map||'').trim(),ourScore:os,theirScore:ts,result,us:f.us.filter(x=>x.ign||x.pid).map(row),them:f.them.filter(x=>x.ign).map(row)});
+  return id;
+}
+async function saveMatch(){
+  readForm();
+  if(!F.opponent.trim()){$('#formMsg').textContent='相手チーム名を入れてください。';$('#form [data-f=opponent]').focus();return}
+  await storeForm(F);
+  lastOpp=F.opponent.trim();lastOppDay=sd(F);QSAVED++;F=null;renderForm();resetPrev();
+  if(BATCHRES)renderBatchResult();
   if(QUEUE.length){const next=QUEUE.shift();openFromJson(next);$('#readMsg').textContent=`保存しました。続けて${QTOTAL-QUEUE.length}/${QTOTAL}試合目を確認してください（相手チーム名は前の試合と同じにしてあります）。`}
-  else{$('#readMsg').textContent=QTOTAL>1?(QSAVED===QTOTAL?`${QTOTAL}試合すべて保存しました。`:`${QTOTAL}試合のうち${QSAVED}試合を保存しました。`):'保存しました。';QTOTAL=0;lastOpp=''}
+  else if(QTOTAL){$('#readMsg').textContent=QTOTAL>1?(QSAVED===QTOTAL?`${QTOTAL}試合すべて保存しました。`:`${QTOTAL}試合のうち${QSAVED}試合を保存しました。`):'保存しました。';QTOTAL=0;lastOpp=''}
+  else if(!BATCHRES)$('#readMsg').textContent='保存しました。';
 }
 function resetPrev(){$('#prev').style.backgroundImage='';}
 
@@ -868,7 +919,9 @@ async function enterTeam(t){
     for(const d of data)if(S[d.col])S[d.col].push({...d.data,id:d.id});
     if(data.length<1000)break;
   }
-  subscribeTeam();await loadRooms();setStatus('チームで共有中');render();
+  subscribeTeam();await loadRooms();setStatus('チームで共有中');
+  if(!S.players.length&&(!location.hash||location.hash==='#read'))location.hash='members';
+  render();
 }
 function subscribeTeam(){
   if(docsCh)sb.removeChannel(docsCh);if(boardCh)sb.removeChannel(boardCh);
@@ -906,6 +959,7 @@ function render(){
   $$('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+v));
   $('#oppList').innerHTML=[...new Set([...S.matches,...S.scrims,...S.events.filter(e=>e.type==='スクリム')].map(m=>m.opponent).filter(Boolean))].map(o=>`<option>${h(o)}</option>`).join('');
   $('#matchList').innerHTML=matchRows(S.matches,true);
+  {const none=!S.players.length;$('#memNudge').hidden=!none;$('#memNudge2').hidden=!none}
   if(v==='team')renderTeam();if(v==='opp')renderOpp();if(v==='members')renderMembers();if(v==='att')renderAtt();if(v==='cal')renderCal();if(v==='read')renderToday();if(v==='maps')renderMaps();if(v==='recruit')renderBoard();if(v==='room')renderRoom();if(v==='settings')renderSettings();
 }
 window.addEventListener('hashchange',render);
@@ -927,6 +981,11 @@ document.addEventListener('click',async e=>{
   if(a==='showLogin'){showGate('auth');$('#gMsg').textContent=''}
   if(a==='delMyIco'){setMyIcon(null);return}
   if(a==='delTeamIco'){setTeamIcon(null);return}
+  if(a==='goMembers'){location.hash='members';return}
+  if(a==='batchSave'){const o=$('#bOpp').value.trim();if(!o){$('#readMsg').textContent='相手チーム名を入れてください。';$('#bOpp').focus();return}b.disabled=true;await autoSaveBatch(o);return}
+  if(a==='batchOneByOne'){const list=BATCH.map(f=>({_form:f}));BATCH=[];$('#batchOut').innerHTML='';QTOTAL=list.length;QSAVED=0;QUEUE=list.slice(1);lastOpp='';openFromJson(list[0]);return}
+  if(a==='batchRename'){const o=$('#bOpp2').value.trim();if(!o||!BATCHRES)return;for(const r of BATCHRES.res){const m=S.matches.find(x=>x.id===r.id);if(m&&!r.dup){await put('matches',{...m,opponent:o});r.f.opponent=o}}lastOpp=o;renderBatchResult();$('#readMsg').textContent='相手チーム名を「'+o+'」に変えました。';return}
+  if(a==='batchClose'){BATCHRES=null;$('#batchOut').innerHTML='';$('#readMsg').textContent='';return}
   if(a==='pushOn'){pushOn();return}
   if(a==='pushOff'){pushOff();return}
   if(a==='pushTest'){pushTest();return}
