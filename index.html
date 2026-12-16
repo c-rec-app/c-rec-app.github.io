@@ -400,6 +400,12 @@ button.tc{cursor:pointer;border-color:var(--blue);color:#fff;background:var(--bl
     <div class="filter" style="margin:0 0 12px"><label>チームでの自分の名前<input id="myName" maxlength="40" placeholder="ゲーム内の名前など"></label><button data-act="saveMyName">保存</button><span class="muted" id="myNameMsg" role="status"></span></div>
     <div class="filter" style="margin:0"><label>チームを切り替える<select id="teamSwitch"></select></label><button data-act="toGate">別のチームに参加 / 作る</button><button data-act="signOut">ログアウト</button></div>
     <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><button data-act="leaveTeam" style="color:#e5484d;border-color:#e5484d">このチームを抜ける</button><p class="muted" style="margin:6px 0 0;font-size:12px">抜けると、このチームの戦績やカレンダーは見られなくなります。もう一度入るには招待コードが必要です。</p><p class="muted" id="leaveMsg" role="status" style="margin:4px 0 0"></p></div>
+    <div id="delTeamBox" hidden style="margin-top:14px;padding:12px;border:1px solid #e5484d;border-radius:10px">
+      <b style="color:#e5484d">チームを削除する（チームリーダーのみ）</b>
+      <p class="muted" style="margin:6px 0 8px;font-size:13px">チームと、その戦績・出欠・カレンダー・作戦ボード・募集・トークがすべて消えます。メンバー全員が見られなくなり、元に戻せません。消すときは、下にチーム名をそのまま入れてください。</p>
+      <div class="filter" style="margin:0"><input id="delTeamName" placeholder="チーム名を入力" style="flex:1;min-width:10em"><button data-act="deleteTeam" style="color:#e5484d;border-color:#e5484d">チームを削除</button></div>
+      <p class="muted" id="delTeamMsg" role="status" style="margin:6px 0 0"></p>
+    </div>
   </div>
 </section>
 </div></main>
@@ -421,7 +427,7 @@ const CFG=window.CREC_CONFIG||{};
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let F=null,USER=null,TEAM=null,MYTEAMS=[],ROOMS=[],docsCh=null,boardCh=null,msgCh=null,curRoom=null,boardTimer=null;
 const isPaid=()=>!!TEAM&&TEAM.plan==='paid'&&(!TEAM.paid_until||new Date(TEAM.paid_until)>new Date());
-const ERR={post_full:'この募集はもう満員です。',bad_time:'時間を入力してください。',bad_kind:'募集の種類が正しくありません。',bad_code:'招待コードが見つかりません。',free_limit:'無料プランでは、募集は1日1枠までです。',already_sent:'この時間にはもうリクエストを送っています。',slot_closed:'この募集はもう締め切られています。',own_slot:'自分のチームの募集にはリクエストできません。',forbidden:'権限がありません。',not_pending:'このリクエストはもう処理されています。',past_date:'過ぎた日付には募集できません。',not_signed_in:'ログインし直してください。'};
+const ERR={owner_only:'チームを削除できるのはチームリーダーだけです。',name_mismatch:'チーム名が一致しません。',post_full:'この募集はもう満員です。',bad_time:'時間を入力してください。',bad_kind:'募集の種類が正しくありません。',bad_code:'招待コードが見つかりません。',free_limit:'無料プランでは、募集は1日1枠までです。',already_sent:'この時間にはもうリクエストを送っています。',slot_closed:'この募集はもう締め切られています。',own_slot:'自分のチームの募集にはリクエストできません。',forbidden:'権限がありません。',not_pending:'このリクエストはもう処理されています。',past_date:'過ぎた日付には募集できません。',not_signed_in:'ログインし直してください。'};
 ERR.empty_name=ERR.empty_name||'名前を入力してください';
 const errText=e=>{const m=String(e&&e.message||e||'');for(const k in ERR)if(m.includes(k))return ERR[k];return 'エラー：'+m};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -885,6 +891,7 @@ async function renderRoom(){
 function renderSettings(){
   if(!TEAM)return;
   renderPush();renderIcoPrev();
+  $('#delTeamBox').hidden=!(TEAM&&TEAM.role==='owner');
   const i=$('#setTeamName');if(document.activeElement!==i)i.value=TEAM.name;
   $('#inviteCode').textContent=TEAM.invite_code||'';
   $('#meLine').textContent=(USER&&USER.email||'')+'　/　チームでの名前：'+(MYNAME||'未設定');
@@ -993,6 +1000,11 @@ document.addEventListener('click',async e=>{
   if(a==='pushOff'){pushOff();return}
   if(a==='pushTest'){pushTest();return}
   if(a==='saveMyName'){const v=$('#myName').value.trim();if(!v){$('#myNameMsg').textContent='名前を入力してください';return}const{error}=await sb.rpc('set_my_name',{p_team:TEAM.id,p_name:v});if(error){$('#myNameMsg').textContent=errText(error);return}MYNAME=v.slice(0,40);$('#myNameMsg').textContent='保存しました';setTimeout(()=>{$('#myNameMsg').textContent=''},2000);renderSettings();return}
+  if(a==='deleteTeam'){if(!TEAM)return;const v=$('#delTeamName').value.trim();if(v!==TEAM.name){$('#delTeamMsg').textContent='チーム名が一致しません。「'+TEAM.name+'」と入れてください。';return}
+    if(!confirm('「'+TEAM.name+'」を完全に削除します。\nすべてのデータが消え、元に戻せません。よろしいですか？'))return;
+    b.disabled=true;const{error}=await sb.rpc('delete_team',{p_team:TEAM.id,p_confirm:v});b.disabled=false;
+    if(error){$('#delTeamMsg').textContent=errText(error);return}
+    [docsCh,boardCh,msgCh].forEach(c=>c&&sb.removeChannel(c));docsCh=boardCh=msgCh=null;TEAM=null;try{localStorage.removeItem('crec-team')}catch(_){}await afterLogin();return}
   if(a==='leaveTeam'){if(!TEAM)return;if(!confirm('「'+TEAM.name+'」を抜けますか？\nもう一度入るには招待コードが必要です。'))return;const{error}=await sb.rpc('leave_team',{p_team:TEAM.id});if(error){$('#leaveMsg').textContent=errText(error);return}[docsCh,boardCh,msgCh].forEach(c=>c&&sb.removeChannel(c));docsCh=boardCh=msgCh=null;TEAM=null;try{localStorage.removeItem('crec-team')}catch(_){}await afterLogin();return}
   if(a==='signOut'){try{const sub=await currentSub();if(sub)await sb.from('push_subs').delete().eq('endpoint',sub.endpoint)}catch(_){}await sb.auth.signOut();[docsCh,boardCh,msgCh].forEach(c=>c&&sb.removeChannel(c));docsCh=boardCh=msgCh=null;TEAM=null;USER=null;MYTEAMS=[];showGate('auth')}
   if(a==='createTeam'||a==='joinTeam'){
