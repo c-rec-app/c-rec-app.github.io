@@ -78,7 +78,7 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
   </div>
   <div class="card" id="gTeam" hidden>
     <h3>チームを選ぶ</h3>
-    <label class="lbl">あなたの名前（チーム内で表示）<input id="gDisp" maxlength="40" placeholder="例：丸凛"></label>
+    <label class="lbl">あなたの名前（チーム内で表示）<input id="gDisp" maxlength="40" placeholder="ゲーム内の名前など"></label>
     <div style="border-top:1px solid var(--line);margin:16px 0 0;padding-top:14px;display:grid;gap:10px">
       <b>招待コードで参加する</b>
       <label class="lbl">招待コード（8文字）<input id="gCode" maxlength="8" autocapitalize="characters" style="text-transform:uppercase"></label>
@@ -312,6 +312,7 @@ button.tc{cursor:pointer;border-color:var(--blue);color:#fff;background:var(--bl
     <h3>アカウント</h3>
     <p class="muted" id="meLine" style="margin:0 0 10px"></p>
     <div class="filter" style="margin:0"><label>チームを切り替える<select id="teamSwitch"></select></label><button data-act="toGate">別のチームに参加 / 作る</button><button data-act="signOut">ログアウト</button></div>
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><button data-act="leaveTeam" style="color:#e5484d;border-color:#e5484d">このチームを抜ける</button><p class="muted" style="margin:6px 0 0;font-size:12px">抜けると、このチームの戦績やカレンダーは見られなくなります。もう一度入るには招待コードが必要です。</p><p class="muted" id="leaveMsg" role="status" style="margin:4px 0 0"></p></div>
   </div>
 </section>
 </div></main>
@@ -766,6 +767,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==='showSignUp'){showGate('signup');const e=$('#gEmail').value;if(e)$('#sEmail').value=e;$('#sMsg').textContent=''}
   if(a==='showLogin'){showGate('auth');$('#gMsg').textContent=''}
+  if(a==='leaveTeam'){if(!TEAM)return;if(!confirm('「'+TEAM.name+'」を抜けますか？\nもう一度入るには招待コードが必要です。'))return;const{error}=await sb.rpc('leave_team',{p_team:TEAM.id});if(error){$('#leaveMsg').textContent=errText(error);return}[docsCh,boardCh,msgCh].forEach(c=>c&&sb.removeChannel(c));docsCh=boardCh=msgCh=null;TEAM=null;try{localStorage.removeItem('crec-team')}catch(_){}await afterLogin();return}
   if(a==='signOut'){await sb.auth.signOut();[docsCh,boardCh,msgCh].forEach(c=>c&&sb.removeChannel(c));docsCh=boardCh=msgCh=null;TEAM=null;USER=null;MYTEAMS=[];showGate('auth')}
   if(a==='createTeam'||a==='joinTeam'){
     const disp=$('#gDisp').value.trim();if(!disp){$('#gTMsg').textContent='あなたの名前を入れてください。';$('#gDisp').focus();return}
