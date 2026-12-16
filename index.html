@@ -97,7 +97,7 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
 </section>
 <style>.lbl{display:grid;gap:4px;font-size:13px;color:var(--mute)}.lbl input{color:var(--ink)}</style>
 <header class="top"><div class="wrap">
-  <div class="row"><h1>C-<b>REC</b> <span id="teamTag" style="font-size:.55em;color:#c6ccd8;font-weight:600"></span></h1><span id="status">読み込み中…</span></div>
+  <div class="row"><h1>C-<b>REC</b> <span id="teamIco" style="font-size:.55em;vertical-align:middle"></span> <span id="teamTag" style="font-size:.55em;color:#c6ccd8;font-weight:600"></span></h1><span id="status">読み込み中…</span></div>
   <nav class="tabs" id="tabs">
     <a href="#read">戦績を登録</a><a href="#cal">カレンダー</a><a href="#team">自チーム総合</a><a href="#opp">相手別</a><a href="#members">メンバー</a><a href="#maps">マップ</a><a href="#att">出欠</a><a href="#recruit">募集</a><a href="#room">トーク</a><a href="#settings">設定</a>
   </nav>
@@ -277,6 +277,10 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
 .pchat .msgs{display:grid;gap:6px;max-height:260px;overflow:auto;margin-bottom:8px}
 .secH{display:flex;align-items:center;gap:8px;margin:22px 0 8px;font-size:13px;font-weight:700;color:var(--gold);letter-spacing:.06em}
 .secH::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--gold)}
+img.tdot{object-fit:cover;background:var(--line);padding:0}
+.tdot.u{background:#3a3320;color:#f6e3a0}
+.icoEdit{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.icoEdit .big{width:56px;height:56px;font-size:24px}
 .tdot{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--blueT);color:#cfe0ff;font-size:13px;font-weight:700;flex:none}
 .inc{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:10px;padding:10px 12px;margin-top:8px}
 .rname{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700;font-size:16px;color:var(--ink);margin-bottom:8px}
@@ -356,6 +360,12 @@ button.tc{cursor:pointer;border-color:var(--blue);color:#fff;background:var(--bl
     <p style="margin:14px 0 4px">招待コード：<b class="num" id="inviteCode" style="font-size:26px;letter-spacing:2px"></b> <button class="mini" data-act="copyCode">コピー</button></p>
     <p class="muted" style="margin:0;font-size:13px">メンバーは、アプリを開いてログインし、「招待コードで参加する」にこのコードを入れます。</p>
     <p class="muted" id="setMsg" role="status"></p>
+  </div>
+  <div class="card" style="margin-bottom:14px">
+    <h3>アイコン</h3>
+    <div class="icoEdit"><span id="myIcoPrev"></span><div style="flex:1;min-width:10em"><b>自分のアイコン</b><div class="muted" style="font-size:12px">トークや募集で名前の横に出ます（どのチームでも同じ）</div></div><label class="mini" style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:44px;cursor:pointer">画像を選ぶ<input type="file" accept="image/*" id="myIcoFile" hidden></label><button class="mini" data-act="delMyIco">消す</button></div>
+    <div class="icoEdit"><span id="teamIcoPrev"></span><div style="flex:1;min-width:10em"><b>チームのアイコン</b><div class="muted" style="font-size:12px">募集一覧やトークでチーム名の横に出ます（チームの誰でも変えられます）</div></div><label class="mini" style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:44px;cursor:pointer">画像を選ぶ<input type="file" accept="image/*" id="teamIcoFile" hidden></label><button class="mini" data-act="delTeamIco">消す</button></div>
+    <p class="muted" id="icoMsg" role="status" style="margin:6px 0 0"></p>
   </div>
   <div class="card" style="margin-bottom:14px">
     <h3>スマホの通知</h3>
@@ -714,7 +724,7 @@ function openPostForm(kind){
 }
 function postCard(P){
   const full=P.status==='full',ents=P.entries||[];
-  const who=P.kind==='helper_solo'?`<span class="tdot" aria-hidden="true">${h([...(P.author||'?')][0])}</span><b>${h(P.author)}</b><span class="muted">（${h(P.team_name)}）</span>`:`<span class="tdot" aria-hidden="true">${h([...(P.team_name||'?')][0])}</span><b>${h(P.team_name)}</b><span class="muted">${h(P.author)}</span>`;
+  const who=P.kind==='helper_solo'?`${uIco(P.author_id,P.author)}<b>${h(P.author)}</b><span class="muted">（${h(P.team_name)}）</span>`:`${tIco(P.team_id,P.team_name)}<b>${h(P.team_name)}</b><span class="muted">${uIco(P.author_id,P.author,"width:20px;height:20px;font-size:11px;vertical-align:middle;margin-right:3px")}${h(P.author)}</span>`;
   const count=P.kind==='helper_solo'?'':`<span>承認 <b class="num">${P.accepted}</b>/${P.need}人</span>${P.mine||P.kind==='mixed'?`<span>エントリー <b class="num">${P.accepted+P.pending}</b>人</span>`:''}`;
   let act='';
   if(P.mine)act=`<button class="mini" data-act="delPost" data-id="${h(P.post_id)}">取り下げ</button>`;
@@ -722,8 +732,8 @@ function postCard(P){
   else if(P.my_status==='accepted')act=`<span class="tag g" style="--c:var(--gold)">承認されました</span><button class="mini" data-act="cancelEntry" data-id="${h(P.my_entry)}">参加をやめる</button>`;
   else if(full)act=`<span class="tc done" style="min-height:36px;font-size:14px">満員</span>`;
   else act=`<button class="pri mini" data-act="applyPost" data-id="${h(P.post_id)}">${P.kind==='helper_team'?'助っ人に行く':P.kind==='helper_solo'?'来てもらう（声をかける）':'エントリーする'}</button>`;
-  const entList=P.mine?ents.map(e=>`<div class="ent"><b>${h(e.name)}</b><span class="muted">${h(e.team)}</span>${e.status==='pending'?`<button class="pri mini" data-act="decide" data-ok="1" data-id="${h(e.id)}">承認</button><button class="mini" data-act="decide" data-ok="" data-id="${h(e.id)}">見送り</button>`:`<span class="tag g" style="--c:var(--gold)">承認済み</span><button class="mini" data-act="decide" data-ok="" data-id="${h(e.id)}">外す</button>`}</div>`).join('')||'<p class="muted" style="margin:6px 0 0;font-size:13px">まだエントリーはありません。</p>'
-    :(ents.length?`<div class="pmeta"><span class="muted">参加：</span>${ents.map(e=>`<span>${h(e.name)}<span class="muted">${e.team?'（'+h(e.team)+'）':''}</span></span>`).join('、')}</div>`:'');
+  const entList=P.mine?ents.map(e=>`<div class="ent">${uIco(e.uid,e.name,"width:22px;height:22px;font-size:11px")}<b>${h(e.name)}</b><span class="muted">${h(e.team)}</span>${e.status==='pending'?`<button class="pri mini" data-act="decide" data-ok="1" data-id="${h(e.id)}">承認</button><button class="mini" data-act="decide" data-ok="" data-id="${h(e.id)}">見送り</button>`:`<span class="tag g" style="--c:var(--gold)">承認済み</span><button class="mini" data-act="decide" data-ok="" data-id="${h(e.id)}">外す</button>`}</div>`).join('')||'<p class="muted" style="margin:6px 0 0;font-size:13px">まだエントリーはありません。</p>'
+    :(ents.length?`<div class="pmeta"><span class="muted">参加：</span>${ents.map(e=>`<span>${uIco(e.uid,e.name,"width:20px;height:20px;font-size:11px;vertical-align:middle;margin-right:3px")}${h(e.name)}<span class="muted">${e.team?'（'+h(e.team)+'）':''}</span></span>`).join('、')}</div>`:'');
   return`<div class="rteam" id="post-${h(P.post_id)}"><div class="kindL">${h(KIND[P.kind])}${full?' ・ 満員':''}</div>
   <div class="rname" style="margin:4px 0 0"><b class="num" style="font-size:20px;margin-right:4px">${h(P.s_time)}</b>${who}</div>
   <div class="pmeta">${lvTags(P.levels)}${count}</div>
@@ -735,7 +745,7 @@ function postCard(P){
 }
 function drawPMsgs(){
   const box=$('#pmsgs');if(!box)return;
-  box.innerHTML=PMSGS.length?PMSGS.map(m=>{const mine=USER&&m.user_id===USER.id;return`<div style="justify-self:${mine?'end':'start'};max-width:85%;background:${mine?'var(--blueT)':'var(--panel)'};border:1px solid var(--line);border-radius:12px;padding:6px 10px"><div class="muted" style="font-size:12px">${h(m.author)}</div><div style="white-space:pre-wrap;word-break:break-word">${h(m.body)}</div></div>`}).join(''):'<p class="muted" style="margin:0;font-size:13px">承認されたメンバーと募集した人だけが見られるトークです。</p>';
+  box.innerHTML=PMSGS.length?PMSGS.map(m=>{const mine=USER&&m.user_id===USER.id;return`<div style="justify-self:${mine?'end':'start'};max-width:85%;background:${mine?'var(--blueT)':'var(--panel)'};border:1px solid var(--line);border-radius:12px;padding:6px 10px"><div class="muted" style="font-size:12px;display:flex;align-items:center;gap:6px">${uIco(m.user_id,m.author,"width:20px;height:20px;font-size:11px")}${h(m.author)}</div><div style="white-space:pre-wrap;word-break:break-word">${h(m.body)}</div></div>`}).join(''):'<p class="muted" style="margin:0;font-size:13px">承認されたメンバーと募集した人だけが見られるトークです。</p>';
   box.scrollTop=box.scrollHeight;
 }
 async function openPostChat(id){
@@ -760,11 +770,11 @@ async function renderBoard(){
     if(OPEN_POST){const P=POSTS.find(x=>x.post_id===OPEN_POST);OPEN_POST=null;if(P){const m=P.kind==='mixed'?'mixed':'helper';if(RMODE!==m||d.value!==P.s_date){RMODE=m;d.value=P.s_date;boardBusy=false;if(P.can_chat&&chatPost!==P.post_id){chatPost=null;await openPostChat(P.post_id)}else await renderBoard();setTimeout(()=>{const el=document.getElementById('post-'+P.post_id);if(el)el.scrollIntoView({block:'center'})},50);return}}}
     // スクリム
     const rows=(b.data||[]).filter(r=>r.s_date===date&&lvMatch(r.levels)),g=new Map();
-    for(const r of rows){if(!g.has(r.team_id))g.set(r.team_id,{name:r.team_name,own:r.team_id===TEAM.id,slots:[]});g.get(r.team_id).slots.push(r)}
+    for(const r of rows){if(!g.has(r.team_id))g.set(r.team_id,{id:r.team_id,name:r.team_name,own:r.team_id===TEAM.id,slots:[]});g.get(r.team_id).slots.push(r)}
     const groups=[...g.values()].sort((a,b2)=>(b2.own-a.own)||a.name.localeCompare(b2.name,'ja'));
-    $('#rBoard').innerHTML=groups.length?groups.map(G=>{const pend=G.slots.some(x=>x.status==='open'&&x.pending>0);const lv=[...new Set(G.slots.flatMap(x=>x.levels||[]))].sort((a,b2)=>LEVELS.indexOf(a)-LEVELS.indexOf(b2));const notes=[...new Set(G.slots.map(x=>x.note).filter(Boolean))];return`<div class="rteam"><div class="rname"><span class="tdot" aria-hidden="true">${h([...(G.name||"?")][0])}</span>${h(G.name)}${G.own?'<span class="tag g" style="--c:var(--gold)">自チーム</span>':''}${pend?'<span class="pend">保留あり</span>':''}</div><div class="pmeta" style="margin:0 0 8px">${lvTags(lv)}</div>${notes.map(n=>`<p class="pnote" style="margin:0 0 8px">${h(n)}</p>`).join('')}<div class="rtimes">${G.slots.map(x=>chip(x,G.own)).join('')}</div></div>`}).join(''):`<p class="muted" style="margin:0">${LVF.size?'この条件に合う募集はありません。':'この日の募集はまだありません。'}</p>`;
+    $('#rBoard').innerHTML=groups.length?groups.map(G=>{const pend=G.slots.some(x=>x.status==='open'&&x.pending>0);const lv=[...new Set(G.slots.flatMap(x=>x.levels||[]))].sort((a,b2)=>LEVELS.indexOf(a)-LEVELS.indexOf(b2));const notes=[...new Set(G.slots.map(x=>x.note).filter(Boolean))];return`<div class="rteam"><div class="rname">${tIco(G.id,G.name)}${h(G.name)}${G.own?'<span class="tag g" style="--c:var(--gold)">自チーム</span>':''}${pend?'<span class="pend">保留あり</span>':''}</div><div class="pmeta" style="margin:0 0 8px">${lvTags(lv)}</div>${notes.map(n=>`<p class="pnote" style="margin:0 0 8px">${h(n)}</p>`).join('')}<div class="rtimes">${G.slots.map(x=>chip(x,G.own)).join('')}</div></div>`}).join(''):`<p class="muted" style="margin:0">${LVF.size?'この条件に合う募集はありません。':'この日の募集はまだありません。'}</p>`;
     const incs=inc.data||[];
-    $('#incoming').innerHTML=incs.length?incs.map(r=>`<div class="inc"><b class="num" style="font-size:18px">${h(String(r.s_date).slice(5).replace('-','/'))} ${h(r.s_time)}</b><span><span class="tdot" aria-hidden="true" style="margin-right:6px;vertical-align:middle">${h([...(r.from_name||"?")][0])}</span><b>${h(r.from_name)}</b> から</span><button class="pri mini" data-act="acceptReq" data-id="${h(r.req_id)}">承諾</button><button class="mini" data-act="cancelReq" data-id="${h(r.req_id)}">キャンセル</button></div>`).join(''):'<p class="muted" style="margin:0">保留中のリクエストはありません。</p>';
+    $('#incoming').innerHTML=incs.length?incs.map(r=>`<div class="inc"><b class="num" style="font-size:18px">${h(String(r.s_date).slice(5).replace('-','/'))} ${h(r.s_time)}</b><span>${tIco(r.from_team,r.from_name,"margin-right:6px;vertical-align:middle")}<b>${h(r.from_name)}</b> から</span><button class="pri mini" data-act="acceptReq" data-id="${h(r.req_id)}">承諾</button><button class="mini" data-act="cancelReq" data-id="${h(r.req_id)}">キャンセル</button></div>`).join(''):'<p class="muted" style="margin:0">保留中のリクエストはありません。</p>';
     // 助っ人・混合
     const of=k=>POSTS.filter(P=>P.kind===k&&P.s_date===date&&(P.mine||lvMatch(P.levels))).sort((a,b2)=>(b2.mine-a.mine)||a.s_time.localeCompare(b2.s_time));
     const empty=`<p class="muted" style="margin:0">${LVF.size?'この条件に合う募集はありません。':'この日の募集はまだありません。'}</p>`;
@@ -779,7 +789,7 @@ const roomCode=id=>{const r=ROOMS.find(x=>x.room_id===id);return r&&r.room_code?
 let MSGS=[];
 function drawMsgs(){
   const box=$('#msgs');if(!box)return;const r=ROOMS.find(x=>x.room_id===curRoom);
-  box.innerHTML=MSGS.length?MSGS.map(m=>{const mine=m.team_id===TEAM.id;return`<div style="justify-self:${mine?'end':'start'};max-width:85%;background:${mine?'var(--blueT)':'var(--redT)'};border-radius:12px;padding:8px 12px"><div class="muted" style="font-size:12px">${h(mine?TEAM.name:(r?r.other_name:''))}・${h(m.author)}　${h(new Date(m.created_at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${h(m.body)}</div></div>`}).join(''):'<p class="muted" style="margin:0">まだメッセージはありません。</p>';
+  box.innerHTML=MSGS.length?MSGS.map(m=>{const mine=m.team_id===TEAM.id;return`<div style="justify-self:${mine?'end':'start'};max-width:85%;background:${mine?'var(--blueT)':'var(--redT)'};border-radius:12px;padding:8px 12px"><div class="muted" style="font-size:12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px">${tIco(m.team_id,mine?TEAM.name:(r?r.other_name:''),"width:20px;height:20px;font-size:11px")}${h(mine?TEAM.name:(r?r.other_name:''))}・${m.user_id?uIco(m.user_id,m.author,"width:20px;height:20px;font-size:11px"):''}${h(m.author)}　${h(new Date(m.created_at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere">${h(m.body)}</div></div>`}).join(''):'<p class="muted" style="margin:0">まだメッセージはありません。</p>';
   box.scrollTop=box.scrollHeight;
 }
 function subscribeRoom(id){
@@ -797,14 +807,14 @@ async function renderRoom(){
   <div class="filter" style="margin:0"><label>ルームID<input id="roomCodeIn" maxlength="60" value="${h(r.room_code||'')}" placeholder="ゲーム内のルームIDを貼り付け"></label><button class="pri" data-act="saveRoomCode">保存</button><button data-act="copyRoomCode">コピー</button></div>
   <div id="msgs" style="margin-top:16px;max-height:52vh;overflow:auto;display:grid;gap:8px;padding:4px"></div>
   <form id="msgForm" style="display:flex;gap:8px;margin-top:10px"><input id="msgIn" maxlength="1000" placeholder="メッセージを入力" style="flex:1" aria-label="メッセージ"><button class="pri">送信</button></form><p class="muted" id="roomMsg" role="status" style="margin:6px 0 0"></p></div>`;
-  const{data,error}=await sb.from('messages').select('id,team_id,author,body,created_at').eq('room_id',curRoom).order('created_at',{ascending:true}).limit(300);
+  const{data,error}=await sb.from('messages').select('id,team_id,user_id,author,body,created_at').eq('room_id',curRoom).order('created_at',{ascending:true}).limit(300);
   if(error){$('#roomMsg').textContent=errText(error);return}
   MSGS=data||[];drawMsgs();
 }
 /* ---------- 設定 ---------- */
 function renderSettings(){
   if(!TEAM)return;
-  renderPush();
+  renderPush();renderIcoPrev();
   const i=$('#setTeamName');if(document.activeElement!==i)i.value=TEAM.name;
   $('#inviteCode').textContent=TEAM.invite_code||'';
   $('#meLine').textContent=(USER&&USER.email||'')+'　/　チームでの名前：'+(MYNAME||'未設定');
@@ -869,7 +879,7 @@ function todayKey(){const d=new Date();if(d.getHours()<2)d.setDate(d.getDate()-1
 function renderToday(){
   const t=TEAM?TEAM.name:'';
   const inp=$('#teamName');if(document.activeElement!==inp)inp.value=t;
-  $('#teamTag').textContent=t;
+  $('#teamTag').textContent=t;if(TEAM){$('#teamIco').innerHTML=icoNeed('t',TEAM.id)||TICON[TEAM.id]?tIco(TEAM.id,TEAM.name,'width:28px;height:28px'):''}
   const list=allEv().filter(e=>e.type==='スクリム'&&e.date===todayKey()).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
   $('#todayScrim').innerHTML=list.length?list.map(e=>`<div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><b class="num" style="font-size:20px">${h(e.time||'--:--')}</b><span>vs <b>${h(e.opponent||'相手未定')}</b></span><span>ルームID：<b class="num">${h((e.room?roomCode(e.room):e.roomId)||'未入力')}</b></span>${e.room?`<button class="mini" data-act="openRoom" data-id="${h(e.room)}">トークルームへ</button>`:`<a href="#cal" data-act="day" data-d="${h(e.date)}" style="color:inherit">カレンダーで開く</a>`}</div>`).join('')+'<p class="muted" style="margin:4px 0 0;font-size:13px">※ルームIDは個別トークルームに貼り付けてください</p>':'<p class="muted" style="margin:0">今日のスクリムの予定はありません。</p>';
 }
@@ -888,6 +898,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.room){const ev=allEv().find(x=>x.id===t.dataset.room);if(ev){const{col,...rest}=ev;if(col==='scrims')delete rest.type;put(t.dataset.col||'events',{...rest,roomId:t.value.trim()})}}
   if(t.id==='file')readShot(t.files[0]);
   if(t.id==='mapFile'&&curMap)setMapImage(curMap,t.files[0]);
+  if((t.id==='myIcoFile'||t.id==='teamIcoFile')&&t.files[0]){const f=t.files[0];t.value='';if(!f.type.startsWith('image/'))return;squareIcon(f).then(src=>t.id==='myIcoFile'?setMyIcon(src):setTeamIcon(src)).catch(()=>{$('#icoMsg').textContent='画像を読み込めませんでした。'})}
   if(t.id==='teamSwitch'){const tm=MYTEAMS.find(x=>x.id===t.value);if(tm)enterTeam(tm)}
   if(t.id==='bDate')renderBoard();
   if(t.dataset.f==='mode'&&F){readForm();renderForm()}
@@ -898,6 +909,8 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==='showSignUp'){showGate('signup');const e=$('#gEmail').value;if(e)$('#sEmail').value=e;$('#sMsg').textContent=''}
   if(a==='showLogin'){showGate('auth');$('#gMsg').textContent=''}
+  if(a==='delMyIco'){setMyIcon(null);return}
+  if(a==='delTeamIco'){setTeamIcon(null);return}
   if(a==='pushOn'){pushOn();return}
   if(a==='pushOff'){pushOff();return}
   if(a==='pushTest'){pushTest();return}
@@ -1019,7 +1032,7 @@ document.addEventListener('submit',async e=>{
   }
   if(e.target.id!=='msgForm')return;e.preventDefault();
   const i=$('#msgIn'),body=i.value.trim();if(!body||!curRoom)return;i.value='';
-  const{data,error}=await sb.from('messages').insert({room_id:curRoom,team_id:TEAM.id,user_id:USER.id,author:MYNAME,body}).select('id,team_id,author,body,created_at').single();
+  const{data,error}=await sb.from('messages').insert({room_id:curRoom,team_id:TEAM.id,user_id:USER.id,author:MYNAME,body}).select('id,team_id,user_id,author,body,created_at').single();
   if(error){$('#roomMsg').textContent=errText(error);i.value=body;return}
   if(!MSGS.some(m=>m.id===data.id)){MSGS.push(data);drawMsgs()}
 });
@@ -1030,6 +1043,54 @@ drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over'
 
 sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_OUT'){TEAM=null;USER=null}});
 
+
+/* ---------- アイコン ---------- */
+const TICON={},UAV={},icoWant={t:new Set(),u:new Set()};let icoT=null;
+const okImg=x=>typeof x==='string'&&x.startsWith('data:image/');
+function icoNeed(kind,id){if(!id)return;const c=kind==='t'?TICON:UAV;if(!(id in c)){icoWant[kind].add(id);clearTimeout(icoT);icoT=setTimeout(fetchIcons,30)}}
+async function fetchIcons(){
+  const t=[...icoWant.t],u=[...icoWant.u];icoWant.t.clear();icoWant.u.clear();
+  t.forEach(i=>TICON[i]='');u.forEach(i=>UAV[i]='');
+  const jobs=[];
+  if(t.length)jobs.push(sb.from('teams').select('id,icon').in('id',t).then(({data})=>{(data||[]).forEach(r=>{if(okImg(r.icon))TICON[r.id]=r.icon})}));
+  if(u.length)jobs.push(sb.from('profiles').select('user_id,avatar').in('user_id',u).then(({data})=>{(data||[]).forEach(r=>{if(okImg(r.avatar))UAV[r.user_id]=r.avatar})}));
+  await Promise.all(jobs);
+  if([...t.map(i=>TICON[i]),...u.map(i=>UAV[i])].some(Boolean))refreshIcons();
+}
+function icoHTML(kind,id,name,cls,style){
+  const src=id?(kind==='t'?TICON:UAV)[id]:'';icoNeed(kind,id);
+  const c='tdot'+(kind==='u'?' u':'')+(cls?' '+cls:''),st=style?` style="${style}"`:'';
+  return src?`<img class="${c}" src="${h(src)}" alt=""${st}>`:`<span class="${c}" aria-hidden="true"${st}>${h([...(name||'?')][0]||'?')}</span>`;
+}
+const tIco=(id,name,style)=>icoHTML('t',id,name,'',style),uIco=(id,name,style)=>icoHTML('u',id,name,'',style);
+function refreshIcons(){
+  if(TEAM){$('#teamIco').innerHTML=TICON[TEAM.id]?tIco(TEAM.id,TEAM.name,'width:28px;height:28px'):''}
+  const v=location.hash.slice(1);
+  if(v==='recruit')renderBoard();else if(v==='room')drawMsgs();else if(v==='settings')renderIcoPrev();
+  drawPMsgs();
+}
+function renderIcoPrev(){
+  if(!TEAM||!USER)return;
+  $('#myIcoPrev').innerHTML=icoHTML('u',USER.id,MYNAME,'big');
+  $('#teamIcoPrev').innerHTML=icoHTML('t',TEAM.id,TEAM.name,'big');
+}
+async function squareIcon(file){
+  const img=await new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=URL.createObjectURL(file)});
+  const S=160,c=document.createElement('canvas');c.width=c.height=S;const m=Math.min(img.width,img.height);
+  c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,S,S);
+  let src=c.toDataURL('image/webp',.8);if(!src.startsWith('data:image/webp'))src=c.toDataURL('image/jpeg',.82);
+  return src;
+}
+async function setMyIcon(src){
+  const{error}=await sb.from('profiles').upsert({user_id:USER.id,avatar:src,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(error){$('#icoMsg').textContent=errText(error);return}
+  UAV[USER.id]=src||'';$('#icoMsg').textContent=src?'自分のアイコンを変えました。':'自分のアイコンを消しました。';refreshIcons();renderIcoPrev();
+}
+async function setTeamIcon(src){
+  const{error}=await sb.rpc('set_team_icon',{p_team:TEAM.id,p_icon:src});
+  if(error){$('#icoMsg').textContent=errText(error);return}
+  TICON[TEAM.id]=src||'';$('#icoMsg').textContent=src?'チームのアイコンを変えました。':'チームのアイコンを消しました。';refreshIcons();renderIcoPrev();
+}
 /* ---------- スマホ通知 ---------- */
 const VAPID='BPep6qgmfoG9qyRpYqWHwMgl0wsv8RQWP4v78Bc1zPNV5WZg3McVb9afd1YuKLjZrSXE0ee5lGYg3CVCn7T7Ai8';
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
