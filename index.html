@@ -242,7 +242,9 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
 .tok{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 17px "Barlow Condensed",sans-serif;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45);cursor:grab;touch-action:none}
 .tok{transform:scale(calc(1 / var(--z)))}.tok.b{background:var(--blue)}.tok.r{background:var(--red)}.tok.drag{cursor:grabbing;transform:scale(calc(1.15 / var(--z)));z-index:2}
 .tok small{position:absolute;top:100%;margin-top:2px;font:600 11px "Noto Sans JP",sans-serif;white-space:nowrap;background:rgba(10,12,18,.72);padding:0 5px;border-radius:4px}
-.board.pen .tok{pointer-events:none}
+.board.pen .tok,.board.view .tok{pointer-events:none}
+.lockbar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:10px 12px;margin-bottom:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.lockbar.me{border-color:var(--gold)}.lockbar.other{border-color:var(--blue)}
 @media(max-width:600px){.tok{width:30px;height:30px;margin:-15px 0 0 -15px;font-size:15px}.tok small{display:none}}
 </style>
 <section class="view" id="v-maps"><div id="mapsOut"></div></section>
@@ -304,8 +306,7 @@ button.tc{cursor:pointer;border-color:var(--blue);color:#fff;background:var(--bl
       <tr><td>自分たちで募集を出す</td><td>○</td><td>○</td></tr>
       <tr><td>スクショ読み取り（自分のClaudeを使う）</td><td>○</td><td>○</td></tr>
       <tr><td>スクショのAI自動読み取り（アプリ内）</td><td>×</td><td>○</td></tr>
-      <tr><td>マップの作戦ボード（自分のClaudeで使う）</td><td>○</td><td>○</td></tr>
-      <tr><td>マップの作戦ボード（アプリ内）</td><td>×</td><td>○</td></tr>
+      <tr><td>マップの作戦ボード（チームで交代しながら操作）</td><td>○</td><td>○</td></tr>
     </tbody></table></div>
     <p class="muted" style="font-size:13px;margin:10px 0 0">有料プランのお申し込みは準備中です。</p>
   </div>
@@ -477,8 +478,12 @@ const POOL_MODE={'ハードポイント':0,'サーチ&デストロイ':1,'コン
 const PENS=[['#f0c93a','黄'],['#ffffff','白'],['#3f7fd6','青'],['#d6504a','赤']];
 let curMap='',tool='move',penC='#f0c93a',busy=false,drag=null,stroke=null;
 const defTokens=()=>[...[0,1,2,3,4].map(i=>({t:'b',x:.06,y:+(.3+i*.1).toFixed(2)})),...[0,1,2,3,4].map(i=>({t:'r',x:.94,y:+(.3+i*.1).toFixed(2)}))];
-function boardOf(k){const b=S.boards.find(x=>x.id===k);return{id:k,tokens:b&&Array.isArray(b.tokens)&&b.tokens.length===10?b.tokens:defTokens(),strokes:b&&Array.isArray(b.strokes)?b.strokes:[]}}
-function saveBoard(b){put('boards',{id:b.id,tokens:b.tokens,strokes:b.strokes})}
+function boardOf(k){const b=S.boards.find(x=>x.id===k);return{id:k,tokens:b&&Array.isArray(b.tokens)&&b.tokens.length===10?b.tokens:defTokens(),strokes:b&&Array.isArray(b.strokes)?b.strokes:[],lock:b&&b.lock&&typeof b.lock==='object'?b.lock:null}}
+/* 操作の交代：操作する人を1人に決める。3分操作がなければ、ほかの人が操作できる */
+const LOCK_MS=180000;
+const lockLive=l=>!!l&&typeof l.at==='string'&&Date.now()-new Date(l.at).getTime()<LOCK_MS;
+const iHold=()=>{const l=boardOf(curMap).lock;return lockLive(l)&&USER&&l.uid===USER.id};
+function saveBoard(b){let lock=b.lock;if(lock&&USER&&lock.uid===USER.id)lock={...lock,at:new Date().toISOString()};put('boards',{id:b.id,tokens:b.tokens,strokes:b.strokes,lock:lock||null})}
 const pathD=p=>p.map((q,i)=>(i?'L':'M')+Math.round(q[0]*1000)+' '+Math.round(q[1]*1000)).join(' ');
 const okColor=c=>PENS.some(x=>x[0]===c)?c:'#f0c93a';
 const mapSrc=k=>{const d=S.mapimg.find(x=>x.id===k);return d&&typeof d.src==='string'&&d.src.startsWith('data:image/')?d.src:''};
@@ -493,21 +498,21 @@ async function setMapImage(k,file){
 }
 function renderMaps(){
   const out=$('#mapsOut');
-  if(!isPaid()){out.innerHTML=`<div class="card"><h3>作戦ボードは、自分のClaudeで使います</h3><p style="margin:0 0 12px">マップの上で5対5の駒を動かしたり線を引いたりできるボードです。下のファイルをClaudeに渡して公開すると、チームの代表がボードの持ち主になり、招待したメンバーの画面にも同じボードが映ります。</p>
-  <ol style="margin:0 0 14px;padding-left:1.3em;line-height:1.8"><li>「ファイルをダウンロード」を押して、zipを保存する（解凍しなくてOK）</li><li>Claudeアプリで新しいチャットを開き、zipを添付して、「公開用の文をコピー」でコピーした文を送る</li><li>公開されたページを開いて使う。メンバーへの共有は、スマホのブラウザで claude.ai を開いて「共有」から行う</li></ol>
-  <div class="filter" style="margin:0"><a href="board/C-REC-board.zip" download style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;background:var(--gold);color:#17150b;font-weight:700;text-decoration:none">ファイルをダウンロード</a><button data-act="copyBoardPrompt">公開用の文をコピー</button><span class="muted" id="boardMsg" role="status"></span></div>
-  <p class="muted" style="font-size:13px;margin:10px 0 0">ボードを動かせるのはページの持ち主だけで、メンバーは見る形になります。詳しい手順はzipの中の「手順.txt」にあります。</p></div>`;return}
-  if(!curMap){out.innerHTML=`<p class="muted" style="margin-top:0">マップを選ぶと作戦ボードが開きます。駒を動かしたり線を引いたりした内容はチーム全員の画面に反映されます。マップの画像は、ボードを開いて「マップ画像を設定」から各チームで入れてください（ゲーム内のミニマップのスクショなど）。${isPaid()?'':'<b>作戦ボードは有料プランの機能です。</b>'}</p>${POOL.map(([t,ks])=>`<h3 class="poolh">${t}<span class="muted">${ks.length}マップ</span></h3><div class="mgrid">${ks.map(k=>{const n=(MAPS.find(m=>m[0]===k)||[])[1];return`<button class="mcard" data-act="openMap" data-k="${k}">${mapImg(k,'')}<b>${n}</b></button>`}).join('')}</div>`).join('')}`;return}
+  if(!curMap){out.innerHTML=`<p class="muted" style="margin-top:0">マップを選ぶと作戦ボードが開きます。ボードはチーム全員で共有されます。「操作する」を押した1人が駒や線を動かし、その画面がほかのメンバーにもそのまま映ります。終わったら「操作を終える」を押すと、次の人が操作できます。マップの画像は、ボードを開いて「マップ画像を設定」から入れてください（ゲーム内のミニマップのスクショなど）。</p>${POOL.map(([t,ks])=>`<h3 class="poolh">${t}<span class="muted">${ks.length}マップ</span></h3><div class="mgrid">${ks.map(k=>{const n=(MAPS.find(m=>m[0]===k)||[])[1];return`<button class="mcard" data-act="openMap" data-k="${k}">${mapImg(k,'')}<b>${n}</b></button>`}).join('')}</div>`).join('')}`;return}
   if(busy)return;
   const name=(MAPS.find(m=>m[0]===curMap)||[])[1]||'',b=boardOf(curMap);
   let bi=0,ri=0;
   const toks=b.tokens.map((t,i)=>{const blue=t.t==='b',n=blue?++bi:++ri,lab=blue&&S.players[n-1]?S.players[n-1].name:'';return`<div class="tok ${blue?'b':'r'}" data-i="${i}" style="left:${(+t.x||0)*100}%;top:${(+t.y||0)*100}%" aria-label="${blue?'青':'赤'}${n}">${n}${lab?`<small>${h(lab)}</small>`:''}</div>`}).join('');
-  out.innerHTML=`<div class="tools"><button data-act="mapBack">‹ マップ一覧</button><h2>${h(name)}</h2>
-  <button data-act="tool" data-t="move" class="${tool==='move'?'on':''}">駒を動かす</button>
+  const lk=b.lock,live=lockLive(lk),mine=iHold();
+  const lockBar=mine?`<div class="lockbar me"><b>あなたが操作中</b><span class="muted">ほかのメンバーの画面にも映っています</span><button class="pri" data-act="unlockBoard">操作を終える</button></div>`
+    :live?`<div class="lockbar other"><b>${h(lk.name||'メンバー')}さんが操作中</b><span class="muted">画面は自動で切り替わります。終わるまでお待ちください</span></div>`
+    :`<div class="lockbar"><b>だれも操作していません</b><button class="pri" data-act="lockBoard">操作する</button></div>`;
+  out.innerHTML=`<div class="tools"><button data-act="mapBack">‹ マップ一覧</button><h2>${h(name)}</h2></div>${lockBar}
+  ${mine?`<div class="tools"><button data-act="tool" data-t="move" class="${tool==='move'?'on':''}">駒を動かす</button>
   ${PENS.map(([c,n])=>`<button class="sw ${tool==='pen'&&penC===c?'on':''}" data-act="pen" data-c="${c}" aria-label="${n}のペン"><i style="--c:${c}"></i></button>`).join('')}
-  <button data-act="undo">1本戻す</button><button data-act="clearLines">線を全部消す</button><button data-act="resetTok">駒を初期位置へ</button><label class="mini" style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:44px;cursor:pointer">マップ画像を設定<input type="file" accept="image/*" id="mapFile" hidden></label></div>
-  <div class="board${tool==='pen'?' pen':''}${Z.z>1?' zoomed':''}" id="board"><div id="stage">${mapImg(curMap,name+'のミニマップ')}<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" id="lines">${b.strokes.map(st=>`<path d="${pathD(st.p||[])}" stroke="${okColor(st.c)}" stroke-width="4" vector-effect="non-scaling-stroke" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>`).join('')}</svg>${toks}</div><div class="zc"><button data-act="zoom" data-n="1" aria-label="拡大">＋</button><span id="zlv">100%</span><button data-act="zoom" data-n="-1" aria-label="縮小">－</button><button data-act="zoom" data-n="0">全体</button></div></div>
-  <p class="muted">2本指で広げると拡大、狭めると縮小します（パソコンはホイール）。拡大中は、何もないところを1本指でなぞると地図を動かせます。青1〜5はメンバー登録順の名前が付きます。</p>`;
+  <button data-act="undo">1本戻す</button><button data-act="clearLines">線を全部消す</button><button data-act="resetTok">駒を初期位置へ</button><label class="mini" style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:44px;cursor:pointer">マップ画像を設定<input type="file" accept="image/*" id="mapFile" hidden></label></div>`:''}
+  <div class="board${tool==='pen'&&mine?' pen':''}${Z.z>1?' zoomed':''}${mine?'':' view'}" id="board"><div id="stage">${mapImg(curMap,name+'のミニマップ')}<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" id="lines">${b.strokes.map(st=>`<path d="${pathD(st.p||[])}" stroke="${okColor(st.c)}" stroke-width="4" vector-effect="non-scaling-stroke" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>`).join('')}</svg>${toks}</div><div class="zc"><button data-act="zoom" data-n="1" aria-label="拡大">＋</button><span id="zlv">100%</span><button data-act="zoom" data-n="-1" aria-label="縮小">－</button><button data-act="zoom" data-n="0">全体</button></div></div>
+  <p class="muted">2本指で広げると拡大、狭めると縮小します（パソコンはホイール）。拡大中は、何もないところを1本指でなぞると地図を動かせます（操作していない人も、拡大と移動は自分の画面だけでできます）。青1〜5はメンバー登録順の名前が付きます。3分間操作がないと、ほかの人が操作できるようになります。</p>`;
   applyZ();
 }
 /* 拡大縮小：Z.z=倍率、Z.tx/Z.ty=ボード幅に対する移動量 */
@@ -525,8 +530,9 @@ document.addEventListener('pointerdown',e=>{
   if(PT.size===2){cancelGesture();busy=true;pan=null;const[a,b2]=[...PT.values()];const m=bfrac($('#board'),{clientX:(a.x+b2.x)/2,clientY:(a.y+b2.y)/2});pinch={d0:Math.hypot(a.x-b2.x,a.y-b2.y)||1,z0:Z.z,cx:(m[0]-Z.tx)/Z.z,cy:(m[1]-Z.ty)/Z.z};return}
   if(PT.size>2)return;
   const tk=e.target.closest('.tok');
-  if(tool==='move'&&tk){drag={el:tk,i:+tk.dataset.i};tk.classList.add('drag')}
-  else if(tool==='pen'){const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('stroke',penC);el.setAttribute('stroke-width','4');el.setAttribute('vector-effect','non-scaling-stroke');el.setAttribute('fill','none');el.setAttribute('stroke-linecap','round');el.setAttribute('stroke-linejoin','round');$('#lines').appendChild(el);stroke={c:penC,p:[spos(e)],el}}
+  const hold=iHold();
+  if(tool==='move'&&tk&&hold){drag={el:tk,i:+tk.dataset.i};tk.classList.add('drag')}
+  else if(tool==='pen'&&hold){const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('stroke',penC);el.setAttribute('stroke-width','4');el.setAttribute('vector-effect','non-scaling-stroke');el.setAttribute('fill','none');el.setAttribute('stroke-linecap','round');el.setAttribute('stroke-linejoin','round');$('#lines').appendChild(el);stroke={c:penC,p:[spos(e)],el}}
   else if(Z.z>1){const f=bfrac(bd,e);pan={f,tx:Z.tx,ty:Z.ty}}
 });
 document.addEventListener('pointermove',e=>{
@@ -697,7 +703,7 @@ function subscribeTeam(){
     .on('postgres_changes',{event:'*',schema:'public',table:'requests'},bd)
     .on('postgres_changes',{event:'*',schema:'public',table:'rooms'},()=>loadRooms())
     .subscribe();
-  clearInterval(boardTimer);boardTimer=setInterval(()=>{if(location.hash==='#att'&&!document.hidden)renderBoard()},30000);
+  clearInterval(boardTimer);boardTimer=setInterval(()=>{if(location.hash==='#maps'&&curMap&&!busy&&!document.hidden)renderMaps();if(location.hash==='#att'&&!document.hidden)renderBoard()},30000);
 }
 const authErr=m=>/Invalid login/i.test(m)?'メールアドレスかパスワードが違います。':/Email not confirmed/i.test(m)?'確認メールのリンクをまだ開いていないようです。メールを確認してください。':/already registered/i.test(m)?'このメールアドレスは登録済みです。ログインしてください。':/Password should/i.test(m)?'パスワードは8文字以上にしてください。':/rate limit/i.test(m)?'しばらく時間をおいてから、もう一度お試しください。':'エラー：'+m;
 
@@ -770,7 +776,6 @@ document.addEventListener('click',async e=>{
   if(a==='roomList'){curRoom=null;if(msgCh){sb.removeChannel(msgCh);msgCh=null}renderRoom()}
   if(a==='saveRoomCode'){const v=$('#roomCodeIn').value.trim();const{error}=await sb.rpc('set_room_code',{p_room:curRoom,p_code:v});$('#roomMsg').textContent=error?errText(error):'ルームIDを保存しました。相手チームにも表示されます。';await loadRooms()}
   if(a==='copyRoomCode'){try{await navigator.clipboard.writeText($('#roomCodeIn').value);$('#roomMsg').textContent='コピーしました。'}catch(_){$('#roomMsg').textContent='コピーできませんでした。'}}
-  if(a==='copyBoardPrompt'){const t='添付のzipの中の index.html を、そのまま1つのアーティファクトとして公開してください。\n中身は書き換えないでください。\n公開したら、このページに db と user の機能を宣言してください。';try{await navigator.clipboard.writeText(t);$('#boardMsg').textContent='コピーしました。'}catch(_){$('#boardMsg').textContent='コピーできませんでした。zipの中の手順.txtの文を使ってください。'}}
   if(a==='claudeOpen'){const c=$('#claudeRead');c.hidden=!c.hidden;if(!c.hidden)c.scrollIntoView({behavior:'smooth',block:'start'})}
   if(a==='copyPrompt'){try{await navigator.clipboard.writeText(PROMPT);$('#claudeMsg').textContent='コピーしました。Claudeに貼り付けてください。'}catch(_){$('#claudeAns').value=PROMPT;$('#claudeAns').select();$('#claudeMsg').textContent='自動でコピーできませんでした。枠に出した文を全部選んでコピーしてください。'}}
   if(a==='loadAns'){try{const f=formFromJson(parseJson($('#claudeAns').value));$('#claudeAns').value='';$('#claudeMsg').textContent='';$('#readMsg').textContent='読み込みました。相手チーム名を入れて、数字を確認してから保存してください。';openForm(f)}catch(_){$('#claudeMsg').textContent='読み込めませんでした。Claudeの答えを最初から最後まで全部貼り付けてください。'}}
@@ -808,6 +813,8 @@ document.addEventListener('click',async e=>{
   if(a==='mapBack'){curMap='';renderMaps()}
   if(a==='tool'){tool=b.dataset.t;renderMaps()}
   if(a==='pen'){tool='pen';penC=b.dataset.c;renderMaps()}
+  if(a==='lockBoard'){const bd=boardOf(curMap);if(lockLive(bd.lock)&&bd.lock.uid!==USER.id){renderMaps();return}saveBoard({...bd,lock:{uid:USER.id,name:MYNAME,at:new Date().toISOString()}})}
+  if(a==='unlockBoard'){const bd=boardOf(curMap);saveBoard({...bd,lock:null});tool='move'}
   if(a==='undo'){const bd=boardOf(curMap);if(bd.strokes.length)saveBoard({...bd,strokes:bd.strokes.slice(0,-1)})}
   if(a==='clearLines'){if(b.dataset.sure){const bd=boardOf(curMap);saveBoard({...bd,strokes:[]})}else{b.dataset.sure=1;b.textContent='本当に消す'}}
   if(a==='resetTok'){const bd=boardOf(curMap);saveBoard({...bd,tokens:defTokens()})}
