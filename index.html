@@ -249,7 +249,7 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
 .tok{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 17px "Barlow Condensed",sans-serif;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45);cursor:grab;touch-action:none}
 .tok{transform:scale(calc(1 / var(--z)))}.tok.b{background:var(--blue)}.tok.r{background:var(--red)}.tok.drag{cursor:grabbing;transform:scale(calc(1.15 / var(--z)));z-index:2}
 .tok small{position:absolute;top:100%;margin-top:2px;font:600 11px "Noto Sans JP",sans-serif;white-space:nowrap;background:rgba(10,12,18,.72);padding:0 5px;border-radius:4px}
-.board.pen .tok,.board.view .tok{pointer-events:none}
+.board.pen .tok,.board.ro .tok{pointer-events:none}
 .lockbar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:10px 12px;margin-bottom:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
 .lockbar.me{border-color:var(--gold)}.lockbar.other{border-color:var(--blue)}
 @media(max-width:600px){.tok{width:30px;height:30px;margin:-15px 0 0 -15px;font-size:15px}.tok small{display:none}}
@@ -303,10 +303,6 @@ button.tc{cursor:pointer;border-color:var(--blue);color:#fff;background:var(--bl
     <p style="margin:14px 0 4px">招待コード：<b class="num" id="inviteCode" style="font-size:26px;letter-spacing:2px"></b> <button class="mini" data-act="copyCode">コピー</button></p>
     <p class="muted" style="margin:0;font-size:13px">メンバーは、アプリを開いてログインし、「招待コードで参加する」にこのコードを入れます。</p>
     <p class="muted" id="setMsg" role="status"></p>
-  </div>
-  <div class="card" style="margin-bottom:14px">
-    <h3>料金</h3>
-    <p style="margin:0">C-RECは、すべての機能を無料で使えます。スクショの読み取りは、自分のClaudeで行います（Claudeの利用枠を使います）。</p>
   </div>
   <div class="card">
     <h3>アカウント</h3>
@@ -520,7 +516,7 @@ async function setMapImage(k,file){
 }
 function renderMaps(){
   const out=$('#mapsOut');
-  if(!curMap){out.innerHTML=`<p class="muted" style="margin-top:0">マップを選ぶと作戦ボードが開きます。ボードはチーム全員で共有されます。「操作する」を押した1人が駒や線を動かし、その画面がほかのメンバーにもそのまま映ります。終わったら「操作を終える」を押すと、次の人が操作できます。マップの画像は、ボードを開いて「マップ画像を設定」から入れてください（ゲーム内のミニマップのスクショなど）。</p>${POOL.map(([t,ks])=>`<h3 class="poolh">${t}<span class="muted">${ks.length}マップ</span></h3><div class="mgrid">${ks.map(k=>{const n=(MAPS.find(m=>m[0]===k)||[])[1];return`<button class="mcard" data-act="openMap" data-k="${k}">${mapImg(k,'')}<b>${n}</b></button>`}).join('')}</div>`).join('')}`;return}
+  if(!curMap){out.innerHTML=`<p class="muted" style="margin-top:0">マップを選ぶと作戦ボードが開きます。ボードはチーム全員で共有されます。「操作する」を押した1人が駒や線を動かし、その画面がほかのメンバーにもそのまま映ります。終わったら「操作を終える」を押すと、次の人が操作できます。「画像なし」のマップは、開いて「操作する」→「マップ画像を設定」で画像を入れてください。1人が入れれば、チーム全員に出ます。</p>${POOL.map(([t,ks])=>`<h3 class="poolh">${t}<span class="muted">${ks.length}マップ</span></h3><div class="mgrid">${ks.map(k=>{const n=(MAPS.find(m=>m[0]===k)||[])[1];return`<button class="mcard" data-act="openMap" data-k="${k}">${mapImg(k,'')}<b>${n}</b></button>`}).join('')}</div>`).join('')}`;return}
   if(busy)return;
   const name=(MAPS.find(m=>m[0]===curMap)||[])[1]||'',b=boardOf(curMap);
   let bi=0,ri=0;
@@ -533,7 +529,8 @@ function renderMaps(){
   ${mine?`<div class="tools"><button data-act="tool" data-t="move" class="${tool==='move'?'on':''}">駒を動かす</button>
   ${PENS.map(([c,n])=>`<button class="sw ${tool==='pen'&&penC===c?'on':''}" data-act="pen" data-c="${c}" aria-label="${n}のペン"><i style="--c:${c}"></i></button>`).join('')}
   <button data-act="undo">1本戻す</button><button data-act="clearLines">線を全部消す</button><button data-act="resetTok">駒を初期位置へ</button><label class="mini" style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:44px;cursor:pointer">マップ画像を設定<input type="file" accept="image/*" id="mapFile" hidden></label></div>`:''}
-  <div class="board${tool==='pen'&&mine?' pen':''}${Z.z>1?' zoomed':''}${mine?'':' view'}" id="board"><div id="stage">${mapImg(curMap,name+'のミニマップ')}<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" id="lines">${b.strokes.map(st=>`<path d="${pathD(st.p||[])}" stroke="${okColor(st.c)}" stroke-width="4" vector-effect="non-scaling-stroke" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>`).join('')}</svg>${toks}</div><div class="zc"><button data-act="zoom" data-n="1" aria-label="拡大">＋</button><span id="zlv">100%</span><button data-act="zoom" data-n="-1" aria-label="縮小">－</button><button data-act="zoom" data-n="0">全体</button></div></div>
+  ${mapSrc(curMap)?'':`<div class="card" style="margin:8px 0;padding:12px 14px;border-left:4px solid var(--gold)"><b>このマップの画像がまだありません</b><ol style="margin:6px 0 0;padding-left:1.3em;line-height:1.7">${mine?'':'<li>上の「操作する」を押す</li>'}<li>${mine?'上の':''}「マップ画像を設定」を押す</li><li>マップ全体が映ったスクショを選ぶ</li></ol><p class="muted" style="margin:6px 0 0;font-size:12px">1人が入れれば、チーム全員の画面に出ます。あとから同じ手順で入れ直せます。</p></div>`}
+  <div class="board${tool==='pen'&&mine?' pen':''}${Z.z>1?' zoomed':''}${mine?'':' ro'}" id="board"><div id="stage">${mapImg(curMap,name+'のミニマップ')}<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" id="lines">${b.strokes.map(st=>`<path d="${pathD(st.p||[])}" stroke="${okColor(st.c)}" stroke-width="4" vector-effect="non-scaling-stroke" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>`).join('')}</svg>${toks}</div><div class="zc"><button data-act="zoom" data-n="1" aria-label="拡大">＋</button><span id="zlv">100%</span><button data-act="zoom" data-n="-1" aria-label="縮小">－</button><button data-act="zoom" data-n="0">全体</button></div></div>
   <p class="muted">2本指で広げると拡大、狭めると縮小します（パソコンはホイール）。拡大中は、何もないところを1本指でなぞると地図を動かせます（操作していない人も、拡大と移動は自分の画面だけでできます）。青1〜5はメンバー登録順の名前が付きます。3分間操作がないと、ほかの人が操作できるようになります。</p>`;
   applyZ();
 }
