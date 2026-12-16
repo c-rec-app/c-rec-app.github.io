@@ -123,10 +123,10 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
   <div class="drop" id="drop">
     <div>
       <h2>戦績画面のスクショを入れる</h2>
-      <p class="muted" style="margin:0">「詳細報告」画面をそのまま選ぶかドラッグしてください。AIがモード・マップ・スコアと、10人分のK/D/A・時間・貢献度を読み取ります。保存前に確認・修正できます。</p>
-      <div class="acts">
-        <label><input type="file" id="file" accept="image/*" hidden><span class="pri" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;background:var(--gold);color:#17150b;font-weight:700;cursor:pointer">画像を選ぶ</span></label>
-        <button data-act="claudeOpen">自分のClaudeで読み取る</button>
+      <p class="muted" style="margin:0">「詳細報告」画面のスクショを、自分のClaudeで読み取るのがおすすめです（無料）。何枚かまとめて送っても、1試合ずつ登録できます。保存前に確認・修正できます。</p>
+      <div class="acts" style="flex-direction:column;align-items:stretch;max-width:340px">
+        <button class="pri" data-act="claudeOpen">自分のClaudeで読み取る</button>
+        <label style="display:flex"><input type="file" id="file" accept="image/*" hidden><span style="flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:500;cursor:pointer">画像を選ぶ</span></label>
         <button data-act="manual">手入力で登録</button>
       </div>
       <p class="muted" id="readMsg" role="status"></p>
@@ -305,17 +305,8 @@ button.tc{cursor:pointer;border-color:var(--blue);color:#fff;background:var(--bl
     <p class="muted" id="setMsg" role="status"></p>
   </div>
   <div class="card" style="margin-bottom:14px">
-    <h3>プラン</h3>
-    <p style="margin:0 0 10px">今のプラン：<b id="planName"></b></p>
-    <div class="scroll"><table><thead><tr><th>機能</th><th>無料</th><th>有料</th></tr></thead><tbody>
-      <tr><td>戦績の手入力・勝率・出欠・カレンダー</td><td>○</td><td>○</td></tr>
-      <tr><td>募集一覧を見る・リクエストを送る・トークルーム</td><td>○</td><td>○</td></tr>
-      <tr><td>自分たちで募集を出す</td><td>○</td><td>○</td></tr>
-      <tr><td>スクショ読み取り（自分のClaudeを使う）</td><td>○</td><td>○</td></tr>
-      <tr><td>スクショのAI自動読み取り（アプリ内）</td><td>×</td><td>○</td></tr>
-      <tr><td>マップの作戦ボード（チームで交代しながら操作）</td><td>○</td><td>○</td></tr>
-    </tbody></table></div>
-    <p class="muted" style="font-size:13px;margin:10px 0 0">有料プランのお申し込みは準備中です。</p>
+    <h3>料金</h3>
+    <p style="margin:0">C-RECは、すべての機能を無料で使えます。スクショの読み取りは、自分のClaudeで行います（Claudeの利用枠を使います）。</p>
   </div>
   <div class="card">
     <h3>アカウント</h3>
@@ -379,14 +370,32 @@ function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[
 const PROMPT=`これはCall of Duty Mobileの試合結果「詳細報告」画面のスクリーンショットです。左（青）が自チーム、右（赤）が相手チームです。画面に書かれている内容だけを読み取り、次の形のJSONだけを出力してください（説明文やコードブロックは不要）。
 {"mode":"モード名（例: ハードポイント, サーチ&デストロイ, コントロール）","map":"マップ名","date":"YYYY-MM-DD","time":"HH:MM","result":"win か lose か draw","ourScore":数値,"theirScore":数値,"us":[{"ign":"名前","score":数値,"k":数値,"d":数値,"a":数値,"time":"mm:ss","contrib":数値}],"them":[同じ形]}
 日時は画面左上の「26-12-09 01:03:06」のような表記で、先頭2桁が西暦の下2桁です。K/D/Aは「41/18/34」のような表記です。名前は記号・全角半角も含め画面どおり正確に書き写してください。読めない値はnullにしてください。
-答えは、JSONを1つだけ \`\`\`json のコードブロックに入れて返してください。コードブロックの前後に説明は書かないでください。スクショが複数あるときは、1枚目だけを読み取ってください。
+答えは \`\`\`json のコードブロック1つにまとめて返し、コードブロックの前後に説明は書かないでください。スクショが複数あるときは、1枚ずつ別の試合として読み取り、送られた順に並べたJSONの配列 [ {...}, {...} ] にしてください。1枚だけのときも配列にしてかまいません。
 注意：サーチ&デストロイとコントロールの画面には「時間」列がないので time は null にしてください。スコアはラウンド数です（例 5:2）。コントロールの画面にある★付きの数字やいいね（親指）の数は無視してください。画面のタイトルが「詳細報告」でも「マッチ詳細」でも同じ形で出力してください。
 英語表示の画面（DETAIL REPORT / VICTORY / DEFEAT / HARDPOINT / SCORE / TIME / IMPACT など）にも対応してください。IMPACTは貢献度、VICTORYはwin、DEFEATはloseです。英語表示の日時は「14:57:53 26-09-12」のように時刻が先で、日付は年-月-日（26は2026年）です。モード名とマップ名は日本語表記（例 HARDPOINT→ハードポイント、SEARCH & DESTROY→サーチ&デストロイ、CONTROL→コントロール、SUMMIT→サミット、STANDOFF→スタンドオフ、FIRING RANGE→ファイアリングレンジ、RAID→レイド）で出力してください。`;
+function parseAny(t){
+  t=String(t||'');
+  const a=Math.min(...['[','{'].map(c=>{const i=t.indexOf(c);return i<0?Infinity:i})),b=Math.max(t.lastIndexOf(']'),t.lastIndexOf('}'));
+  if(a!==Infinity&&b>a){try{const v=JSON.parse(t.slice(a,b+1));return Array.isArray(v)?v:[v]}catch(_){}}
+  const out=[];for(const m of t.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)){try{const v=JSON.parse(m[1]);(Array.isArray(v)?v:[v]).forEach(x=>out.push(x))}catch(_){}}
+  if(out.length)return out;throw new Error('読み取り結果が見つかりません');
+}
+let QUEUE=[],QTOTAL=0,QSAVED=0,lastOpp='';
+function loadAnswer(text){
+  const list=parseAny(text).filter(x=>x&&typeof x==='object'&&(Array.isArray(x.us)||x.mode||x.map));
+  if(!list.length)throw new Error('empty');
+  QTOTAL=list.length;QSAVED=0;QUEUE=list.slice(1);lastOpp='';openFromJson(list[0]);
+}
+function openFromJson(j){
+  const f=formFromJson(j);if(QTOTAL>1){f._qi=QTOTAL-QUEUE.length;if(lastOpp)f.opponent=lastOpp}
+  $('#readMsg').textContent=QTOTAL>1?`${QTOTAL}試合分を読み込みました。${f._qi}試合目を確認して保存してください。`:'読み込みました。相手チーム名を入れて、数字を確認してから保存してください。';
+  openForm(f);
+}
 function parseJson(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('JSONが見つかりません');return JSON.parse(t.slice(a,b+1))}
 async function readShot(file){
   if(!file||!file.type.startsWith('image/'))return;
   const url=URL.createObjectURL(file);$('#prev').innerHTML='';$('#prev').style.backgroundImage=`url("${url}")`;
-  if(!isPaid()){$('#readMsg').textContent='アプリ内の自動読み取りは有料プランの機能です。「自分のClaudeで読み取る」を使うか、手入力で登録してください。';$('#claudeRead').hidden=false;resetPrev();return}
+  if(!isPaid()){$('#readMsg').textContent='この画像を自分のClaudeに送ると読み取れます。下の手順で進めてください（手入力で登録することもできます）。';$('#claudeRead').hidden=false;resetPrev();return}
   $('#readMsg').textContent='AIが読み取り中…（10〜30秒ほど）';
   try{
     const b64=await new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ng;r.readAsDataURL(file)});
@@ -413,10 +422,10 @@ function renderForm(){
   const opt=(arr,v)=>arr.map(o=>`<option${o===v?' selected':''}>${h(o)}</option>`).join('');
   const hp=F.mode==='ハードポイント';
   const side=(k,label,col)=>`<div class="card" style="border-top:4px solid ${col}"><h3>${label}</h3><div class="scroll"><table><thead><tr>${k==='us'?'<th>メンバー</th>':''}<th>IGN</th><th class="r">スコア</th><th class="r">K</th><th class="r">D</th><th class="r">A</th>${hp?'<th class="r">時間</th>':''}<th class="r">貢献度</th><th class="r">K/D</th></tr></thead><tbody>${F[k].map((x,i)=>`<tr>${k==='us'?`<td><select data-f="${k}.${i}.pid"><option value="">メンバー外（集計しない）</option>${S.players.map(p=>`<option value="${h(p.id)}"${p.id===x.pid?' selected':''}>${h(p.name)}</option>`).join('')}<option value="new">＋新メンバーとして登録</option></select></td>`:''}<td><input data-f="${k}.${i}.ign" value="${h(x.ign)}" style="width:10em"></td>${['score','k','d','a'].map(c=>`<td class="r"><input data-f="${k}.${i}.${c}" value="${h(x[c])}" inputmode="numeric" style="width:${c==='score'?5.5:3.6}em;text-align:right"></td>`).join('')}${hp?`<td class="r"><input data-f="${k}.${i}.time" value="${h(x.time)}" style="width:4.6em;text-align:right" placeholder="0:00"></td>`:''}<td class="r"><input data-f="${k}.${i}.contrib" value="${h(x.contrib)}" inputmode="numeric" style="width:4em;text-align:right"></td><td class="r num" data-kd="${k}.${i}"><b>${kdText(x.k,x.d)}</b></td></tr>`).join('')}</tbody></table></div></div>`;
-  $('#form').innerHTML=`<div class="card" style="margin-bottom:14px"><h3>${F.id?'試合を編集':'内容を確認して保存'}</h3>
+  $('#form').innerHTML=`<div class="card" style="margin-bottom:14px"><h3>${F.id?'試合を編集':'内容を確認して保存'}${F._qi?`（${F._qi}/${QTOTAL}試合目）`:''}</h3>
   <div class="filter" style="margin:0"><label>相手チーム *<input data-f="opponent" list="oppList" value="${h(F.opponent)}" required></label><label>日付<input type="date" data-f="date" value="${h(F.date)}"></label><label>時刻<input type="time" data-f="time" value="${h(F.time)}"></label><label>モード<select data-f="mode">${opt([...new Set([...MODES,F.mode])],F.mode)}</select></label><label>マップ<input data-f="map" list="mapPool" value="${h(F.map)}"><datalist id="mapPool">${(POOL_MODE[F.mode]!=null?POOL[POOL_MODE[F.mode]][1]:MAPS.map(m=>m[0])).map(k=>`<option>${(MAPS.find(m=>m[0]===k)||[])[1]}</option>`).join('')}</datalist></label><label>自チーム<input data-f="ourScore" value="${h(F.ourScore)}" inputmode="numeric" style="width:5em"></label><label>相手<input data-f="theirScore" value="${h(F.theirScore)}" inputmode="numeric" style="width:5em"></label><label>結果<select data-f="result"><option value="">スコアから判定</option>${[['win','勝利'],['lose','敗北'],['draw','引き分け']].map(([v,t])=>`<option value="${v}"${F.result===v?' selected':''}>${t}</option>`).join('')}</select></label></div></div>
   <div class="grid2">${side('us','自チーム（青）','var(--blue)')}${side('them','相手チーム（赤）','var(--red)')}</div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="pri" data-act="saveMatch">この内容で保存</button><button data-act="cancelForm">やめる</button><span class="muted" id="formMsg"></span></div>`;
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="pri" data-act="saveMatch">${F._qi&&QUEUE.length?'保存して次へ':'この内容で保存'}</button><button data-act="cancelForm">${F._qi&&QUEUE.length?'この試合は保存しない':'やめる'}</button><span class="muted" id="formMsg"></span></div>`;
 }
 function readForm(){for(const el of $$('#form [data-f]')){const p=el.dataset.f.split('.');if(p.length===1)F[p[0]]=el.value;else F[p[0]][+p[1]][p[2]]=el.value}}
 async function saveMatch(){
@@ -425,14 +434,16 @@ async function saveMatch(){
   const n=v=>v===''||v==null?null:Number(v);
   for(const x of F.us){
     if(!x.ign&&!x.pid)continue;
-    if(x.pid==='new'){const p={id:newId(),name:x.ign,uid:'',aliases:[x.ign]};await put('players',p);if(!db)S.players.some(q=>q.id===p.id)||S.players.push(p);x.pid=p.id}
+    if(x.pid==='new'){const p={id:newId(),name:x.ign,uid:'',aliases:[x.ign]};await put('players',p);x.pid=p.id}
     else if(x.pid){const p=S.players.find(q=>q.id===x.pid);if(p&&x.ign&&!(p.aliases||[]).some(a=>norm(a)===norm(x.ign)))await put('players',{...p,aliases:[...(p.aliases||[]),x.ign]})}
   }
   const os=n(F.ourScore),ts=n(F.theirScore);
   const result=F.result||(os==null||ts==null?'draw':os>ts?'win':os<ts?'lose':'draw');
   const row=x=>({ign:x.ign,pid:x.pid||'',score:n(x.score),k:n(x.k),d:n(x.d),a:n(x.a),time:F.mode==='ハードポイント'?sec(x.time):null,contrib:n(x.contrib)});
   await put('matches',{id:F.id||newId(),date:F.date,time:F.time,opponent:F.opponent.trim(),mode:F.mode,map:F.map.trim(),ourScore:os,theirScore:ts,result,us:F.us.filter(x=>x.ign||x.pid).map(row),them:F.them.filter(x=>x.ign).map(row)});
-  F=null;renderForm();$('#readMsg').textContent='保存しました。';resetPrev();
+  lastOpp=F.opponent.trim();QSAVED++;F=null;renderForm();resetPrev();
+  if(QUEUE.length){const next=QUEUE.shift();openFromJson(next);$('#readMsg').textContent=`保存しました。続けて${QTOTAL-QUEUE.length}/${QTOTAL}試合目を確認してください（相手チーム名は前の試合と同じにしてあります）。`}
+  else{$('#readMsg').textContent=QTOTAL>1?(QSAVED===QTOTAL?`${QTOTAL}試合すべて保存しました。`:`${QTOTAL}試合のうち${QSAVED}試合を保存しました。`):'保存しました。';QTOTAL=0;lastOpp=''}
 }
 function resetPrev(){$('#prev').style.backgroundImage='';}
 
@@ -599,6 +610,12 @@ function renderAtt(){
 /* ---------- スクリム募集 ---------- */
 const TIMES=['19:00','20:00','21:00','22:00','23:00'];
 let selTimes=new Set(),MYNAME='',renderT=null;
+async function copyText(text,msg,btn){
+  try{await navigator.clipboard.writeText(text)}catch(_){return false}
+  if(msg)msg.textContent='コピー完了';
+  if(btn){const o=btn.dataset.label||btn.textContent;btn.dataset.label=o;btn.textContent='コピー完了';clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent=o},2000)}
+  return true;
+}
 const later=()=>{clearTimeout(renderT);renderT=setTimeout(render,60)};
 function renderTSel(){
   const all=[...new Set([...TIMES,...selTimes])].sort();
@@ -661,7 +678,6 @@ function renderSettings(){
   if(!TEAM)return;
   const i=$('#setTeamName');if(document.activeElement!==i)i.value=TEAM.name;
   $('#inviteCode').textContent=TEAM.invite_code||'';
-  $('#planName').textContent=isPaid()?'有料プラン'+(TEAM.paid_until?'（'+new Date(TEAM.paid_until).toLocaleDateString('ja-JP')+'まで）':''):'無料プラン';
   $('#meLine').textContent=(USER&&USER.email||'')+'　/　チームでの名前：'+(MYNAME||'未設定');
   $('#teamSwitch').innerHTML=MYTEAMS.map(t=>`<option value="${h(t.id)}"${t.id===TEAM.id?' selected':''}>${h(t.name)}</option>`).join('');
 }
@@ -762,7 +778,7 @@ document.addEventListener('click',async e=>{
   }
   if(a==='enterTeam'){const t=MYTEAMS.find(x=>x.id===id);if(t)enterTeam(t)}
   if(a==='toGate'){showGate('team')}
-  if(a==='copyCode'){try{await navigator.clipboard.writeText(TEAM.invite_code);$('#setMsg').textContent='招待コードをコピーしました。'}catch(_){$('#setMsg').textContent='コピーできませんでした。コードを長押しして選んでください。'}}
+  if(a==='copyCode'){if(!await copyText(TEAM.invite_code,$('#setMsg'),b))$('#setMsg').textContent='コピーできませんでした。コードを長押しして選んでください。'}
   if(a==='openRecruit'){$('#recruitForm').hidden=false;renderTSel()}
   if(a==='closeRecruit'){$('#recruitForm').hidden=true;selTimes.clear()}
   if(a==='tTog'){const t=b.dataset.t;selTimes.has(t)?selTimes.delete(t):selTimes.add(t);renderTSel()}
@@ -783,15 +799,15 @@ document.addEventListener('click',async e=>{
   if(a==='openRoom'){curRoom=id;subscribeRoom(id);$('#roomOut').dataset.room='';if(location.hash==='#room')renderRoom();else location.hash='room'}
   if(a==='roomList'){curRoom=null;if(msgCh){sb.removeChannel(msgCh);msgCh=null}renderRoom()}
   if(a==='saveRoomCode'){const v=$('#roomCodeIn').value.trim();const{error}=await sb.rpc('set_room_code',{p_room:curRoom,p_code:v});$('#roomMsg').textContent=error?errText(error):'ルームIDを保存しました。相手チームにも表示されます。';await loadRooms()}
-  if(a==='copyRoomCode'){try{await navigator.clipboard.writeText($('#roomCodeIn').value);$('#roomMsg').textContent='コピーしました。'}catch(_){$('#roomMsg').textContent='コピーできませんでした。'}}
+  if(a==='copyRoomCode'){if(!await copyText($('#roomCodeIn').value,$('#roomMsg'),b))$('#roomMsg').textContent='コピーできませんでした。ルームIDを長押しして選んでください。'}
   if(a==='claudeOpen'){const c=$('#claudeRead');c.hidden=!c.hidden;if(!c.hidden)c.scrollIntoView({behavior:'smooth',block:'start'})}
-  if(a==='copyPrompt'){try{await navigator.clipboard.writeText(PROMPT);$('#claudeMsg').textContent='コピーしました。Claudeに貼り付けてください。'}catch(_){$('#claudeAns').value=PROMPT;$('#claudeAns').select();$('#claudeMsg').textContent='自動でコピーできませんでした。枠に出した文を全部選んでコピーしてください。'}}
+  if(a==='copyPrompt'){if(await copyText(PROMPT,$('#claudeMsg'),b))$('#claudeMsg').textContent='コピー完了。Claudeのプロジェクトの「指示」に貼り付けてください。';else{$('#claudeAns').value=PROMPT;$('#claudeAns').select();$('#claudeMsg').textContent='自動でコピーできませんでした。枠に出した文を全部選んでコピーしてください。'}}
   if(a==='pasteAns'){let t='';try{t=await navigator.clipboard.readText()}catch(_){}
     if(!t){$('#claudeMsg').textContent='貼り付けられませんでした。下の枠に長押しで貼り付けて「読み込む」を押してください。';$('#claudeAns').focus();return}
-    try{const f=formFromJson(parseJson(t));$('#claudeMsg').textContent='';$('#readMsg').textContent='読み込みました。相手チーム名を入れて、数字を確認してから保存してください。';openForm(f)}catch(_){$('#claudeMsg').textContent='コピーした内容が戦績の答えではないようです。Claudeの答えのコピーボタンを押してから、もう一度お試しください。'}}
-  if(a==='loadAns'){try{const f=formFromJson(parseJson($('#claudeAns').value));$('#claudeAns').value='';$('#claudeMsg').textContent='';$('#readMsg').textContent='読み込みました。相手チーム名を入れて、数字を確認してから保存してください。';openForm(f)}catch(_){$('#claudeMsg').textContent='読み込めませんでした。Claudeの答えを最初から最後まで全部貼り付けてください。'}}
+    try{loadAnswer(t);$('#claudeMsg').textContent=''}catch(_){$('#claudeMsg').textContent='コピーした内容が戦績の答えではないようです。Claudeの答えのコピーボタンを押してから、もう一度お試しください。'}}
+  if(a==='loadAns'){try{loadAnswer($('#claudeAns').value);$('#claudeAns').value='';$('#claudeMsg').textContent=''}catch(_){$('#claudeMsg').textContent='読み込めませんでした。Claudeの答えを最初から最後まで全部貼り付けてください。'}}
   if(a==='manual'){$('#readMsg').textContent='';openForm(blank())}
-  if(a==='cancelForm'){F=null;renderForm();resetPrev()}
+  if(a==='cancelForm'){F=null;renderForm();resetPrev();if(QUEUE.length){openFromJson(QUEUE.shift());$('#readMsg').textContent=`前の試合は保存せずに、${QTOTAL-QUEUE.length}/${QTOTAL}試合目を開きました。`}else{if(QTOTAL>1)$('#readMsg').textContent=`${QTOTAL}試合のうち${QSAVED}試合を保存しました。`;QTOTAL=0;lastOpp=''}}
   if(a==='saveMatch')saveMatch();
   if(a==='editMatch'){const m=S.matches.find(x=>x.id===id);if(!m)return;const r=x=>({...x,pid:x.pid||'',time:x.time?mmss(x.time):''});location.hash='read';openForm({...m,map:m.map||'',us:(m.us||[]).map(r),them:(m.them||[]).map(r)})}
   if(a==='delMatch'){if(b.dataset.sure){del('matches',id)}else{b.dataset.sure=1;b.textContent='本当に削除'}}
@@ -808,7 +824,7 @@ document.addEventListener('click',async e=>{
   if(a==='addEvent'){const type=$('#cType').value,name=$('#cName').value.trim();if(!name&&type!=='練習'){$('#cName').focus();return}await put('events',{id:newId(),date:selDay,time:$('#cTime').value,type,opponent:name,note:$('#cNote').value.trim()})}
   if(a==='delEvent'){if(b.dataset.sure)del(b.dataset.col,id);else{b.dataset.sure=1;b.textContent='本当に削除'}}
   if(a==='exportData'){$('#dataBox').value=JSON.stringify({app:'scrim-v1',at:new Date().toISOString(),data:Object.fromEntries(COLS.map(c=>[c,S[c]]))});$('#dataMsg').textContent='書き出しました。「コピー」を押して、新しいページに貼り付けてください。'}
-  if(a==='copyData'){const t=$('#dataBox').value;if(!t){$('#dataMsg').textContent='先に「書き出す」を押してください。';return}try{await navigator.clipboard.writeText(t);$('#dataMsg').textContent='コピーしました。'}catch(_){$('#dataBox').select();$('#dataMsg').textContent='自動でコピーできませんでした。枠の中を全部選んでコピーしてください。'}}
+  if(a==='copyData'){const t=$('#dataBox').value;if(!t){$('#dataMsg').textContent='先に「書き出す」を押してください。';return}if(!await copyText(t,$('#dataMsg'),b)){$('#dataBox').select();$('#dataMsg').textContent='自動でコピーできませんでした。枠の中を全部選んでコピーしてください。'}}
   if(a==='importData'){
     let j;try{j=JSON.parse($('#dataBox').value)}catch(_){$('#dataMsg').textContent='読み込めませんでした。書き出したデータを、そのまま全部貼り付けてください。';return}
     if(!j||j.app!=='scrim-v1'||!j.data){$('#dataMsg').textContent='このアプリで書き出したデータではないようです。';return}
