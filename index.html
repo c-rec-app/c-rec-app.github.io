@@ -135,12 +135,19 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
   </div>
   <div class="card" id="claudeRead" hidden style="margin-top:16px">
     <h3>自分のClaudeで読み取る</h3>
+    <p style="margin:0 0 6px"><b>はじめに1回だけ</b></p>
     <ol style="margin:0 0 12px;padding-left:1.3em;line-height:1.8">
       <li>「読み取り用の文をコピー」を押す</li>
-      <li>「Claudeを開く」で新しいチャットを開き、戦績画面のスクショを添付して、コピーした文を貼り付けて送る</li>
-      <li>Claudeの答えを全部コピーして、下の枠に貼り付けて「読み込む」を押す</li>
+      <li>Claudeで新しいプロジェクトを作り（名前は「C-REC 読み取り」など）、プロジェクトの「指示（Instructions）」にコピーした文を貼り付けて保存する</li>
     </ol>
-    <div class="filter" style="margin:0"><button class="pri" data-act="copyPrompt">読み取り用の文をコピー</button><a href="https://claude.ai/new" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;color:inherit;text-decoration:none;font-weight:500">Claudeを開く</a></div>
+    <p style="margin:0 0 6px"><b>毎回やること</b></p>
+    <ol style="margin:0 0 12px;padding-left:1.3em;line-height:1.8">
+      <li>Claudeの「C-REC 読み取り」プロジェクトで、戦績画面のスクショを送る（文は不要）</li>
+      <li>Claudeの答えの右上にあるコピーボタンを押す</li>
+      <li>C-RECに戻って「貼り付けて読み込む」を押す</li>
+    </ol>
+    <div class="filter" style="margin:0"><button class="pri" data-act="pasteAns">貼り付けて読み込む</button><button data-act="copyPrompt">読み取り用の文をコピー</button><a href="https://claude.ai/projects" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;color:inherit;text-decoration:none;font-weight:500">Claudeを開く</a></div>
+    <p class="muted" style="font-size:13px;margin:8px 0 0">プロジェクトを使わない場合は、毎回スクショと一緒に「読み取り用の文」を送ってください。うまく貼り付けられないときは、下の枠に貼って「読み込む」を押します。</p>
     <textarea id="claudeAns" rows="5" style="width:100%;margin-top:12px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:inherit;font:14px/1.4 ui-monospace,monospace" placeholder="ここにClaudeの答えを貼り付け" aria-label="Claudeの答え"></textarea>
     <div class="filter" style="margin:8px 0 0"><button class="pri" data-act="loadAns">読み込む</button><span class="muted" id="claudeMsg" role="status"></span></div>
     <p class="muted" style="font-size:13px;margin:6px 0 0">読み取りには、あなたのClaudeのアカウントと利用枠を使います。C-RECに画像は送られません。</p>
@@ -372,6 +379,7 @@ function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[
 const PROMPT=`これはCall of Duty Mobileの試合結果「詳細報告」画面のスクリーンショットです。左（青）が自チーム、右（赤）が相手チームです。画面に書かれている内容だけを読み取り、次の形のJSONだけを出力してください（説明文やコードブロックは不要）。
 {"mode":"モード名（例: ハードポイント, サーチ&デストロイ, コントロール）","map":"マップ名","date":"YYYY-MM-DD","time":"HH:MM","result":"win か lose か draw","ourScore":数値,"theirScore":数値,"us":[{"ign":"名前","score":数値,"k":数値,"d":数値,"a":数値,"time":"mm:ss","contrib":数値}],"them":[同じ形]}
 日時は画面左上の「26-12-09 01:03:06」のような表記で、先頭2桁が西暦の下2桁です。K/D/Aは「41/18/34」のような表記です。名前は記号・全角半角も含め画面どおり正確に書き写してください。読めない値はnullにしてください。
+答えは、JSONを1つだけ \`\`\`json のコードブロックに入れて返してください。コードブロックの前後に説明は書かないでください。スクショが複数あるときは、1枚目だけを読み取ってください。
 注意：サーチ&デストロイとコントロールの画面には「時間」列がないので time は null にしてください。スコアはラウンド数です（例 5:2）。コントロールの画面にある★付きの数字やいいね（親指）の数は無視してください。画面のタイトルが「詳細報告」でも「マッチ詳細」でも同じ形で出力してください。
 英語表示の画面（DETAIL REPORT / VICTORY / DEFEAT / HARDPOINT / SCORE / TIME / IMPACT など）にも対応してください。IMPACTは貢献度、VICTORYはwin、DEFEATはloseです。英語表示の日時は「14:57:53 26-09-12」のように時刻が先で、日付は年-月-日（26は2026年）です。モード名とマップ名は日本語表記（例 HARDPOINT→ハードポイント、SEARCH & DESTROY→サーチ&デストロイ、CONTROL→コントロール、SUMMIT→サミット、STANDOFF→スタンドオフ、FIRING RANGE→ファイアリングレンジ、RAID→レイド）で出力してください。`;
 function parseJson(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('JSONが見つかりません');return JSON.parse(t.slice(a,b+1))}
@@ -778,6 +786,9 @@ document.addEventListener('click',async e=>{
   if(a==='copyRoomCode'){try{await navigator.clipboard.writeText($('#roomCodeIn').value);$('#roomMsg').textContent='コピーしました。'}catch(_){$('#roomMsg').textContent='コピーできませんでした。'}}
   if(a==='claudeOpen'){const c=$('#claudeRead');c.hidden=!c.hidden;if(!c.hidden)c.scrollIntoView({behavior:'smooth',block:'start'})}
   if(a==='copyPrompt'){try{await navigator.clipboard.writeText(PROMPT);$('#claudeMsg').textContent='コピーしました。Claudeに貼り付けてください。'}catch(_){$('#claudeAns').value=PROMPT;$('#claudeAns').select();$('#claudeMsg').textContent='自動でコピーできませんでした。枠に出した文を全部選んでコピーしてください。'}}
+  if(a==='pasteAns'){let t='';try{t=await navigator.clipboard.readText()}catch(_){}
+    if(!t){$('#claudeMsg').textContent='貼り付けられませんでした。下の枠に長押しで貼り付けて「読み込む」を押してください。';$('#claudeAns').focus();return}
+    try{const f=formFromJson(parseJson(t));$('#claudeMsg').textContent='';$('#readMsg').textContent='読み込みました。相手チーム名を入れて、数字を確認してから保存してください。';openForm(f)}catch(_){$('#claudeMsg').textContent='コピーした内容が戦績の答えではないようです。Claudeの答えのコピーボタンを押してから、もう一度お試しください。'}}
   if(a==='loadAns'){try{const f=formFromJson(parseJson($('#claudeAns').value));$('#claudeAns').value='';$('#claudeMsg').textContent='';$('#readMsg').textContent='読み込みました。相手チーム名を入れて、数字を確認してから保存してください。';openForm(f)}catch(_){$('#claudeMsg').textContent='読み込めませんでした。Claudeの答えを最初から最後まで全部貼り付けてください。'}}
   if(a==='manual'){$('#readMsg').textContent='';openForm(blank())}
   if(a==='cancelForm'){F=null;renderForm();resetPrev()}
