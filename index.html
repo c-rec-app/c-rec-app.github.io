@@ -261,8 +261,12 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
 .att .o{color:var(--blue)}.att .s{color:#c99a00}.att .x{color:var(--red)}
 </style>
 <style>
-.rteam{padding:12px 0;border-top:1px solid var(--line)}
-.rname{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700;margin-bottom:8px}
+.rteam{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+.secH{display:flex;align-items:center;gap:8px;margin:22px 0 8px;font-size:13px;font-weight:700;color:var(--gold);letter-spacing:.06em}
+.secH::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--gold)}
+.tdot{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--blueT);color:#cfe0ff;font-size:13px;font-weight:700;flex:none}
+.inc{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:10px;padding:10px 12px;margin-top:8px}
+.rname{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700;font-size:16px;color:var(--ink);margin-bottom:8px}
 .rtimes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .tc{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font:700 18px "Barlow Condensed","Noto Sans JP",sans-serif}
 button.tc{cursor:pointer;border-color:var(--blue);color:#fff;background:var(--blue)}
@@ -281,9 +285,9 @@ button.tc{cursor:pointer;border-color:var(--blue);color:#fff;background:var(--bl
       <div class="filter" style="margin:10px 0 0"><label>ほかの時間<input type="time" id="tCustom" step="1800"></label><button data-act="addCustomTime">追加</button><button class="pri" data-act="postSlots">この時間で募集する</button><button data-act="closeRecruit">やめる</button></div>
       <p class="muted" id="planNote" style="margin:8px 0 0;font-size:13px"></p>
     </div>
-    <h3 style="margin:18px 0 6px">自チームへのリクエスト</h3>
+    <div class="secH">自チームへのリクエスト</div>
     <div id="incoming"></div>
-    <h3 style="margin:18px 0 6px">募集一覧</h3>
+    <div class="secH">募集一覧</div>
     <p class="muted" style="margin:0 0 4px;font-size:13px">ほかのチームの時間を押すと、スクリムのリクエストを送れます。</p>
     <div id="rBoard"></div>
   </div>
@@ -648,9 +652,9 @@ async function renderBoard(){
     const rows=(b.data||[]).filter(r=>r.s_date===date),g=new Map();
     for(const r of rows){if(!g.has(r.team_id))g.set(r.team_id,{name:r.team_name,own:r.team_id===TEAM.id,slots:[]});g.get(r.team_id).slots.push(r)}
     const groups=[...g.values()].sort((a,b2)=>(b2.own-a.own)||a.name.localeCompare(b2.name,'ja'));
-    $('#rBoard').innerHTML=groups.length?groups.map(G=>{const pend=G.slots.some(x=>x.status==='open'&&x.pending>0);return`<div class="rteam"><div class="rname">${h(G.name)}${G.own?'<span class="tag g" style="--c:var(--gold)">自チーム</span>':''}${pend?'<span class="pend">保留あり</span>':''}</div><div class="rtimes">${G.slots.map(x=>chip(x,G.own)).join('')}</div></div>`}).join(''):'<p class="muted" style="margin:0">この日の募集はまだありません。</p>';
+    $('#rBoard').innerHTML=groups.length?groups.map(G=>{const pend=G.slots.some(x=>x.status==='open'&&x.pending>0);return`<div class="rteam"><div class="rname"><span class="tdot" aria-hidden="true">${h([...(G.name||"?")][0])}</span>${h(G.name)}${G.own?'<span class="tag g" style="--c:var(--gold)">自チーム</span>':''}${pend?'<span class="pend">保留あり</span>':''}</div><div class="rtimes">${G.slots.map(x=>chip(x,G.own)).join('')}</div></div>`}).join(''):'<p class="muted" style="margin:0">この日の募集はまだありません。</p>';
     const incs=inc.data||[];
-    $('#incoming').innerHTML=incs.length?incs.map(r=>`<div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><b class="num" style="font-size:18px">${h(String(r.s_date).slice(5).replace('-','/'))} ${h(r.s_time)}</b><span><b>${h(r.from_name)}</b> から</span><button class="pri mini" data-act="acceptReq" data-id="${h(r.req_id)}">承諾</button><button class="mini" data-act="cancelReq" data-id="${h(r.req_id)}">キャンセル</button></div>`).join(''):'<p class="muted" style="margin:0">保留中のリクエストはありません。</p>';
+    $('#incoming').innerHTML=incs.length?incs.map(r=>`<div class="inc"><b class="num" style="font-size:18px">${h(String(r.s_date).slice(5).replace('-','/'))} ${h(r.s_time)}</b><span><span class="tdot" aria-hidden="true" style="margin-right:6px;vertical-align:middle">${h([...(r.from_name||"?")][0])}</span><b>${h(r.from_name)}</b> から</span><button class="pri mini" data-act="acceptReq" data-id="${h(r.req_id)}">承諾</button><button class="mini" data-act="cancelReq" data-id="${h(r.req_id)}">キャンセル</button></div>`).join(''):'<p class="muted" style="margin:0">保留中のリクエストはありません。</p>';
   }finally{boardBusy=false}
 }
 /* ---------- トークルーム ---------- */
