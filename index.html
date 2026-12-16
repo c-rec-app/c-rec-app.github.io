@@ -137,7 +137,7 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
     <h3>自分のClaudeで読み取る</h3>
     <ol class="steps">
       <li><div><b>Claudeを開く</b><div class="muted" id="openNote">読み取りの指示が入った状態で、Claudeの新しいチャットが開きます。</div><button class="pri" data-act="openClaude" style="margin-top:8px">Claudeを開く</button></div></li>
-      <li><div><b>スクショを送る</b><div class="muted">Claudeで戦績画面のスクショを選んで送ります。何枚まとめてもOKです。<span id="pasteHint">入力欄に指示が入っていなければ、入力欄を長押しして「ペースト」してから送ってください。</span></div></div></li>
+      <li><div><b>指示とスクショを送る</b><div class="muted">入っている指示はそのまま送ってOKです。Claudeが「指示を受け取りました」と答えたら、同じチャットに戦績画面のスクショを送ります（何枚まとめてもOK。指示と一緒に送っても大丈夫です）。<span id="pasteHint">入力欄に指示が入っていなければ、入力欄を長押しして「ペースト」してから送ってください。</span><br>次からは、そのチャットを開いてスクショだけ送ればOKです。</div></div></li>
       <li><div><b>答えをコピーする</b><div class="muted">Claudeの答えが出たら、答えの下にあるコピーボタンを押します。</div></div></li>
       <li><div><b>C-RECに戻って読み込む</b><div class="muted">押すと確認画面が開きます。名前と数字を確かめて保存してください。</div><button class="pri" data-act="pasteAns" style="margin-top:8px">貼り付けて読み込む</button></div></li>
     </ol>
@@ -449,7 +449,10 @@ function matchPlayer(ign){
 function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
 
 /* ---------- 読み取り ---------- */
-const PROMPT=`これはCall of Duty Mobileの試合結果「詳細報告」画面のスクリーンショットです。左（青）が自チーム、右（赤）が相手チームです。画面に書かれている内容だけを読み取り、次の形のJSONだけを出力してください（説明文やコードブロックは不要）。
+const PROMPT=`このチャットでは、Call of Duty Mobileの試合結果「詳細報告」画面のスクリーンショットを読み取ってもらいます。左（青）が自チーム、右（赤）が相手チームです。
+【最初に】このメッセージに画像が付いていないときは、JSONは出さずに、次の文だけをそのまま返してください：「指示を受け取りました。これからは、このチャットに戦績画面（詳細報告）のスクショだけを送ってください。何枚まとめて送ってもOKです。答えが出たら、答えの下のコピーボタンを押して、C-RECの「貼り付けて読み込む」を押してください。」
+以降、このチャットで送られる画像は、文が付いていなくてもすべて次の指示どおりに読み取ってください。
+画面に書かれている内容だけを読み取り、次の形のJSONだけを出力してください（説明文やコードブロックは不要）。
 {"mode":"モード名（例: ハードポイント, サーチ&デストロイ, コントロール）","map":"マップ名","date":"YYYY-MM-DD","time":"HH:MM","result":"win か lose か draw","ourScore":数値,"theirScore":数値,"us":[{"ign":"名前","score":数値,"k":数値,"d":数値,"a":数値,"time":"mm:ss","contrib":数値}],"them":[同じ形]}
 日時は画面左上の「26-12-09 01:03:06」のような表記で、先頭2桁が西暦の下2桁です。K/D/Aは「41/18/34」のような表記です。名前は記号・全角半角も含め画面どおり正確に書き写してください。読めない値はnullにしてください。
 答えは \`\`\`json のコードブロック1つにまとめて返し、コードブロックの前後に説明は書かないでください。スクショが複数あるときは、1枚ずつ別の試合として読み取り、送られた順に並べたJSONの配列 [ {...}, {...} ] にしてください。1枚だけのときも配列にしてかまいません。
