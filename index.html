@@ -304,6 +304,13 @@ button.tc{cursor:pointer;border-color:var(--blue);color:#fff;background:var(--bl
     <p class="muted" style="margin:0;font-size:13px">メンバーは、アプリを開いてログインし、「招待コードで参加する」にこのコードを入れます。</p>
     <p class="muted" id="setMsg" role="status"></p>
   </div>
+  <div class="card" style="margin-bottom:14px">
+    <h3>スマホの通知</h3>
+    <p style="margin:0 0 8px">スクリム申請が届いたとき、申請が承諾されたとき、トークにメッセージが来たときに、スマホに通知が届きます。通知はこの端末ごとにオンにします。</p>
+    <p class="muted" id="pushState" style="margin:0 0 10px"></p>
+    <div class="filter" style="margin:0"><button class="pri" data-act="pushOn" id="pushOnBtn">通知をオンにする</button><button data-act="pushTest" id="pushTestBtn" hidden>テスト通知を送る</button><button data-act="pushOff" id="pushOffBtn" hidden>この端末の通知をオフ</button></div>
+    <p class="muted" id="pushMsg" role="status" style="margin:6px 0 0"></p>
+  </div>
   <div class="card">
     <h3>アカウント</h3>
     <p class="muted" id="meLine" style="margin:0 0 10px"></p>
@@ -676,6 +683,7 @@ async function renderRoom(){
 /* ---------- 設定 ---------- */
 function renderSettings(){
   if(!TEAM)return;
+  renderPush();
   const i=$('#setTeamName');if(document.activeElement!==i)i.value=TEAM.name;
   $('#inviteCode').textContent=TEAM.invite_code||'';
   $('#meLine').textContent=(USER&&USER.email||'')+'　/　チームでの名前：'+(MYNAME||'未設定');
@@ -767,9 +775,12 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==='showSignUp'){showGate('signup');const e=$('#gEmail').value;if(e)$('#sEmail').value=e;$('#sMsg').textContent=''}
   if(a==='showLogin'){showGate('auth');$('#gMsg').textContent=''}
+  if(a==='pushOn'){pushOn();return}
+  if(a==='pushOff'){pushOff();return}
+  if(a==='pushTest'){pushTest();return}
   if(a==='saveMyName'){const v=$('#myName').value.trim();if(!v){$('#myNameMsg').textContent='名前を入力してください';return}const{error}=await sb.rpc('set_my_name',{p_team:TEAM.id,p_name:v});if(error){$('#myNameMsg').textContent=errText(error);return}MYNAME=v.slice(0,40);$('#myNameMsg').textContent='保存しました';setTimeout(()=>{$('#myNameMsg').textContent=''},2000);renderSettings();return}
   if(a==='leaveTeam'){if(!TEAM)return;if(!confirm('「'+TEAM.name+'」を抜けますか？\nもう一度入るには招待コードが必要です。'))return;const{error}=await sb.rpc('leave_team',{p_team:TEAM.id});if(error){$('#leaveMsg').textContent=errText(error);return}[docsCh,boardCh,msgCh].forEach(c=>c&&sb.removeChannel(c));docsCh=boardCh=msgCh=null;TEAM=null;try{localStorage.removeItem('crec-team')}catch(_){}await afterLogin();return}
-  if(a==='signOut'){await sb.auth.signOut();[docsCh,boardCh,msgCh].forEach(c=>c&&sb.removeChannel(c));docsCh=boardCh=msgCh=null;TEAM=null;USER=null;MYTEAMS=[];showGate('auth')}
+  if(a==='signOut'){try{const sub=await currentSub();if(sub)await sb.from('push_subs').delete().eq('endpoint',sub.endpoint)}catch(_){}await sb.auth.signOut();[docsCh,boardCh,msgCh].forEach(c=>c&&sb.removeChannel(c));docsCh=boardCh=msgCh=null;TEAM=null;USER=null;MYTEAMS=[];showGate('auth')}
   if(a==='createTeam'||a==='joinTeam'){
     const disp=$('#gDisp').value.trim();if(!disp){$('#gTMsg').textContent='あなたの名前を入れてください。';$('#gDisp').focus();return}
     b.disabled=true;
@@ -882,7 +893,76 @@ drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
 drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');readShot(e.dataTransfer.files[0])});
 
 sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_OUT'){TEAM=null;USER=null}});
-boot().catch(e=>{showGate('auth');$('#gMsg').textContent=errText(e)});
+
+/* ---------- スマホ通知 ---------- */
+const VAPID='BPep6qgmfoG9qyRpYqWHwMgl0wsv8RQWP4v78Bc1zPNV5WZg3McVb9afd1YuKLjZrSXE0ee5lGYg3CVCn7T7Ai8';
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let swReg=null;
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(r=>{swReg=r;renderPush()}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open')openFromUrl(e.data.url)});
+}
+function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function currentSub(){try{const r=swReg||await navigator.serviceWorker.ready;return await r.pushManager.getSubscription()}catch(_){return null}}
+async function renderPush(){
+  const st=$('#pushState');if(!st)return;
+  const on=$('#pushOnBtn'),off=$('#pushOffBtn'),test=$('#pushTestBtn');
+  const show=(a,b,c)=>{on.hidden=!a;off.hidden=!b;test.hidden=!c};
+  if(isIOS&&!isStandalone()){st.textContent='iPhoneでは、C-RECをホーム画面に追加して、ホーム画面のアイコンから開くと通知をオンにできます（Safariの共有ボタン →「ホーム画面に追加」）。';show(false,false,false);return}
+  if(!pushOK()){st.textContent='このブラウザは通知に対応していません。iPhoneはiOS 16.4以降、AndroidはChromeで開いてください。';show(false,false,false);return}
+  if(Notification.permission==='denied'){st.textContent='通知がブロックされています。スマホの設定で、C-REC（またはブラウザ）の通知を許可してから、もう一度開いてください。';show(false,false,false);return}
+  const sub=await currentSub();
+  if(sub&&Notification.permission==='granted'){st.textContent='この端末は通知オンです。';show(false,true,true)}
+  else{st.textContent='この端末は通知オフです。';show(true,false,false)}
+}
+async function savePushSub(sub){
+  const j=sub.toJSON();
+  return sb.from('push_subs').upsert({endpoint:j.endpoint,user_id:USER.id,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'});
+}
+async function pushOn(){
+  const m=$('#pushMsg');m.textContent='';
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){m.textContent='通知が許可されませんでした。';renderPush();return}
+    const r=swReg||await navigator.serviceWorker.ready;
+    let sub=await r.pushManager.getSubscription();
+    if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+    const{error}=await savePushSub(sub);
+    if(error){m.textContent=errText(error);return}
+    m.textContent='通知をオンにしました。「テスト通知を送る」で確かめられます。';
+  }catch(e){m.textContent='通知をオンにできませんでした：'+(e&&e.message||e)}
+  renderPush();
+}
+async function pushOff(){
+  const sub=await currentSub();
+  if(sub){await sb.from('push_subs').delete().eq('endpoint',sub.endpoint);try{await sub.unsubscribe()}catch(_){}}
+  $('#pushMsg').textContent='この端末の通知をオフにしました。';renderPush();
+}
+async function pushTest(){
+  const m=$('#pushMsg');const{error}=await sb.rpc('push_test');
+  m.textContent=error?errText(error):'テスト通知を送りました。数秒で届きます（アプリを開いたままだと出ない端末もあります）。';
+}
+/* ログインし直したときも、この端末の通知を自分のアカウントに付け直す */
+async function refreshPushOwner(){if(!USER||!pushOK()||Notification.permission!=='granted')return;const sub=await currentSub();if(sub)savePushSub(sub)}
+/* 通知を押したときの移動先 */
+async function openFromUrl(url){
+  let u;try{u=new URL(url,location.href)}catch(_){return}
+  const room=u.searchParams.get('room'),team=u.searchParams.get('team');
+  if(history.replaceState&&location.search)history.replaceState(null,'',location.pathname+location.hash);
+  if(!USER)return;
+  if(team&&(!TEAM||TEAM.id!==team)){const t=MYTEAMS.find(x=>x.id===team);if(t)await enterTeam(t)}
+  if(room){
+    if(!ROOMS.some(r=>r.room_id===room)){
+      for(const t of MYTEAMS){if(TEAM&&t.id===TEAM.id)continue;const{data}=await sb.rpc('my_rooms',{p_team:t.id});if((data||[]).some(r=>r.room_id===room)){await enterTeam(t);break}}
+    }
+    if(ROOMS.some(r=>r.room_id===room)){curRoom=room;subscribeRoom(room);$('#roomOut').dataset.room='';if(location.hash==='#room')renderRoom();else location.hash='room';return}
+  }
+  if(u.hash&&u.hash!==location.hash)location.hash=u.hash.slice(1);
+}
+const START_URL=location.href;
+boot().then(()=>{refreshPushOwner();if(/[?&](room|team)=/.test(START_URL))openFromUrl(START_URL)}).catch(e=>{showGate('auth');$('#gMsg').textContent=errText(e)});
 }
 </script>
 </body>
