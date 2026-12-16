@@ -266,7 +266,8 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
 <section class="view" id="v-maps"><div id="mapsOut"></div></section>
 
 <style>
-.att td.c{text-align:center;padding:0}.att td.c button{width:100%;min-width:52px;border:0;border-radius:0;background:none;font-size:20px;font-weight:700}
+.att td.c{text-align:center;padding:0}.att td.c button{width:100%;min-width:52px;min-height:48px;border:0;border-radius:0;background:none;font-size:20px;font-weight:700;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.att td.c button:active{background:var(--line)}
 .att .o{color:var(--blue)}.att .s{color:#c99a00}.att .x{color:var(--red)}
 </style>
 <style>
@@ -291,6 +292,7 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
 details.more{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 details.more summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px}
 .btnlink{color:var(--gold);font-weight:700}
+button,a,label{touch-action:manipulation}
 .nudge{border-left:4px solid var(--gold);margin-bottom:14px}
 .bres{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .secH{display:flex;align-items:center;gap:8px;margin:22px 0 8px;font-size:13px;font-weight:700;color:var(--gold);letter-spacing:.06em}
@@ -740,7 +742,8 @@ function renderAtt(){
   const sc=allEv().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
   if(!sc.length){$('#attOut').innerHTML='<p class="muted">予定がありません。</p>';return}
   const v=(s,p)=>(S.att.find(x=>x.id===s+'_'+p)||{}).v||'';
-  $('#attOut').innerHTML=`<table class="att"><thead><tr><th>日時・相手</th>${S.players.map(p=>`<th style="text-align:center">${h(p.name)}</th>`).join('')}<th class="r">○</th><th></th></tr></thead><tbody>${sc.map(s=>`<tr><td><b class="num">${h(s.date)} ${h(s.time)}</b><br><span class="muted">${s.type!=='スクリム'?'['+h(s.type)+'] ':''}${h(s.opponent)}${s.note?'・'+h(s.note):''}</span></td>${S.players.map(p=>{const x=v(s.id,p.id);return`<td class="c"><button data-act="cyc" data-s="${h(s.id)}" data-p="${h(p.id)}" class="${x==='○'?'o':x==='△'?'s':x==='×'?'x':''}" aria-label="${h(p.name)}の出欠">${x||'·'}</button></td>`}).join('')}<td class="r num"><b>${S.players.filter(p=>v(s.id,p.id)==='○').length}</b>/${S.players.length}</td><td><button data-act="delScrim" data-col="${h(s.col)}" data-id="${h(s.id)}">削除</button></td></tr>`).join('')}</tbody></table>`;
+  const box=$('#attOut'),sl=box.scrollLeft,st=box.scrollTop;requestAnimationFrame(()=>{box.scrollLeft=sl;box.scrollTop=st});
+  $('#attOut').innerHTML=`<table class="att"><thead><tr><th>日時・相手</th>${S.players.map(p=>`<th style="text-align:center">${h(p.name)}</th>`).join('')}<th class="r">○</th><th></th></tr></thead><tbody>${sc.map(s=>`<tr><td><b class="num">${h(s.date)} ${h(s.time)}</b><br><span class="muted">${s.type!=='スクリム'?'['+h(s.type)+'] ':''}${h(s.opponent)}${s.note?'・'+h(s.note):''}</span></td>${S.players.map(p=>{const x=v(s.id,p.id);return`<td class="c"><button data-act="cyc" data-s="${h(s.id)}" data-p="${h(p.id)}" class="${x==='○'?'o':x==='△'?'s':x==='×'?'x':''}" aria-label="${h(p.name)}の出欠">${x||'·'}</button></td>`}).join('')}<td class="r num"><b data-cnt>${S.players.filter(p=>v(s.id,p.id)==='○').length}</b>/${S.players.length}</td><td><button data-act="delScrim" data-col="${h(s.col)}" data-id="${h(s.id)}">削除</button></td></tr>`).join('')}</tbody></table>`;
 }
 
 
@@ -927,7 +930,7 @@ function subscribeTeam(){
   if(docsCh)sb.removeChannel(docsCh);if(boardCh)sb.removeChannel(boardCh);
   docsCh=sb.channel('docs-'+TEAM.id).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'team_id=eq.'+TEAM.id},p=>{
     if(p.eventType==='DELETE'){const o=p.old||{};if(S[o.col])S[o.col]=S[o.col].filter(x=>x.id!==o.id)}
-    else{const n=p.new;if(S[n.col])upsertLocal(n.col,{...n.data,id:n.id})}
+    else{const n=p.new;if(n.col==='att'&&n.id in ATTPEND&&(n.data||{}).v!==ATTPEND[n.id])return;if(S[n.col])upsertLocal(n.col,{...n.data,id:n.id})}
     later();
   }).subscribe();
   const bd=()=>{if(location.hash==='#recruit')renderBoard()};
@@ -1088,7 +1091,7 @@ document.addEventListener('click',async e=>{
   if(a==='undo'){const bd=boardOf(curMap);if(bd.strokes.length)saveBoard({...bd,strokes:bd.strokes.slice(0,-1)})}
   if(a==='clearLines'){if(b.dataset.sure){const bd=boardOf(curMap);saveBoard({...bd,strokes:[]})}else{b.dataset.sure=1;b.textContent='本当に消す'}}
   if(a==='resetTok'){const bd=boardOf(curMap);saveBoard({...bd,tokens:defTokens()})}
-  if(a==='cyc'){const k=b.dataset.s+'_'+b.dataset.p,cur=(S.att.find(x=>x.id===k)||{}).v||'';put('att',{id:k,scrim:b.dataset.s,pid:b.dataset.p,v:CYC[(CYC.indexOf(cur)+1)%4]})}
+  if(a==='cyc'){cycAtt(b);return}
 });
 document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f||!F)return;const m=f.match(/^(us|them)\.(\d+)\.(k|d)$/);if(!m)return;const row=document.querySelectorAll(`#form [data-f^="${m[1]}.${m[2]}."]`);let k='',d='';row.forEach(x=>{if(x.dataset.f.endsWith('.k'))k=x.value;if(x.dataset.f.endsWith('.d'))d=x.value});const c=document.querySelector(`[data-kd="${m[1]}.${m[2]}"]`);if(c)c.innerHTML='<b>'+kdText(k,d)+'</b>'});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.dataset.newAlias){const p=S.players.find(q=>q.id===t.dataset.newAlias);const v=t.value.trim();if(p&&v)put('players',{...p,aliases:[...(p.aliases||[]),v]});else render()}});
@@ -1128,6 +1131,23 @@ sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_OUT'){TEAM=null;USER=nu
 
 function projUrl(){try{const v=localStorage.getItem('crec-proj')||'';return /^https:\/\/claude\.ai\/project\/[\w-]+/.test(v)?v:''}catch(_){return ''}}
 function renderOpenNote(){const pj=projUrl();$('#openNote').textContent=pj?'登録したClaudeのプロジェクトが開きます。':'読み取りの指示が入った状態で、Claudeの新しいチャットが開きます。';$('#pasteHint').hidden=!!pj;if(pj&&document.activeElement!==$('#projUrl'))$('#projUrl').value=pj}
+
+/* 出欠セル：押したセルだけその場で書き換え、保存は少し待ってから最後の値だけ送る */
+const ATTPEND={},ATTT={};
+function cycAtt(b){
+  const k=b.dataset.s+'_'+b.dataset.p,cur=(k in ATTPEND?ATTPEND[k]:((S.att.find(x=>x.id===k)||{}).v||'')),nv=CYC[(CYC.indexOf(cur)+1)%4];
+  ATTPEND[k]=nv;upsertLocal('att',{id:k,scrim:b.dataset.s,pid:b.dataset.p,v:nv});
+  b.textContent=nv||'·';b.className=nv==='○'?'o':nv==='△'?'s':nv==='×'?'x':'';
+  const tr=b.closest('tr'),cnt=tr&&tr.querySelector('[data-cnt]');
+  if(cnt)cnt.textContent=S.players.filter(p=>((S.att.find(x=>x.id===b.dataset.s+'_'+p.id)||{}).v||'')==='○').length;
+  clearTimeout(ATTT[k]);
+  ATTT[k]=setTimeout(async()=>{
+    const v=ATTPEND[k];
+    const{error}=await sb.from('docs').upsert({team_id:TEAM.id,col:'att',id:k,data:{scrim:b.dataset.s,pid:b.dataset.p,v},updated_at:new Date().toISOString()});
+    if(error)setStatus('保存に失敗しました：'+error.message);
+    setTimeout(()=>{if(ATTPEND[k]===v)delete ATTPEND[k]},4000);
+  },600);
+}
 /* ---------- アイコン ---------- */
 const TICON={},UAV={},icoWant={t:new Set(),u:new Set()};let icoT=null;
 const okImg=x=>typeof x==='string'&&x.startsWith('data:image/');
