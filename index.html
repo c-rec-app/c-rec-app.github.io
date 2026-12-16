@@ -99,7 +99,7 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
 <header class="top"><div class="wrap">
   <div class="row"><h1>C-<b>REC</b> <span id="teamTag" style="font-size:.55em;color:#c6ccd8;font-weight:600"></span></h1><span id="status">読み込み中…</span></div>
   <nav class="tabs" id="tabs">
-    <a href="#read">戦績を登録</a><a href="#cal">カレンダー</a><a href="#team">自チーム総合</a><a href="#opp">相手別</a><a href="#members">メンバー</a><a href="#maps">マップ</a><a href="#att">出欠・募集</a><a href="#room">トーク</a><a href="#settings">設定</a>
+    <a href="#read">戦績を登録</a><a href="#cal">カレンダー</a><a href="#team">自チーム総合</a><a href="#opp">相手別</a><a href="#members">メンバー</a><a href="#maps">マップ</a><a href="#att">出欠</a><a href="#recruit">募集</a><a href="#room">トーク</a><a href="#settings">設定</a>
   </nav>
 </div></header>
 
@@ -272,7 +272,7 @@ button.tc{cursor:pointer;border-color:var(--blue);color:#fff;background:var(--bl
 .mini{min-height:36px;padding:0 10px;font-size:14px}
 .tsel{display:flex;flex-wrap:wrap;gap:8px}.tsel button[aria-pressed=true]{background:var(--gold);color:#17150b;border-color:var(--gold);font-weight:700}
 </style>
-<section class="view" id="v-att">
+<section class="view" id="v-recruit">
   <div class="card" style="margin-bottom:16px">
     <div class="filter" style="margin:0;align-items:center"><button class="pri" data-act="openRecruit">スクリム募集</button><label>日付<input type="date" id="bDate"></label><button data-act="refreshBoard">更新</button><span class="muted" id="bMsg" role="status"></span></div>
     <div id="recruitForm" hidden style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
@@ -287,7 +287,8 @@ button.tc{cursor:pointer;border-color:var(--blue);color:#fff;background:var(--bl
     <p class="muted" style="margin:0 0 4px;font-size:13px">ほかのチームの時間を押すと、スクリムのリクエストを送れます。</p>
     <div id="rBoard"></div>
   </div>
-  <h3 style="margin:22px 0 8px">出欠</h3>
+</section>
+<section class="view" id="v-att">
   <div class="card">
     <h3>スクリム予定を追加</h3>
     <div class="filter" style="margin:0"><label>日付<input type="date" id="sDate"></label><label>開始<input type="time" id="sTime" value="22:00"></label><label>相手<input id="sOpp" list="oppList"></label><label>メモ<input id="sNote" placeholder="HP/S&D/CTR など"></label><button class="pri" data-act="addScrim">追加</button></div>
@@ -730,18 +731,18 @@ function subscribeTeam(){
     else{const n=p.new;if(S[n.col])upsertLocal(n.col,{...n.data,id:n.id})}
     later();
   }).subscribe();
-  const bd=()=>{if(location.hash==='#att')renderBoard()};
+  const bd=()=>{if(location.hash==='#recruit')renderBoard()};
   boardCh=sb.channel('board-'+TEAM.id)
     .on('postgres_changes',{event:'*',schema:'public',table:'slots'},bd)
     .on('postgres_changes',{event:'*',schema:'public',table:'requests'},bd)
     .on('postgres_changes',{event:'*',schema:'public',table:'rooms'},()=>loadRooms())
     .subscribe();
-  clearInterval(boardTimer);boardTimer=setInterval(()=>{if(location.hash==='#maps'&&curMap&&!busy&&!document.hidden)renderMaps();if(location.hash==='#att'&&!document.hidden)renderBoard()},30000);
+  clearInterval(boardTimer);boardTimer=setInterval(()=>{if(location.hash==='#maps'&&curMap&&!busy&&!document.hidden)renderMaps();if(location.hash==='#recruit'&&!document.hidden)renderBoard()},30000);
 }
 const authErr=m=>/Invalid login/i.test(m)?'メールアドレスかパスワードが違います。':/Email not confirmed/i.test(m)?'確認メールのリンクをまだ開いていないようです。メールを確認してください。':/already registered/i.test(m)?'このメールアドレスは登録済みです。ログインしてください。':/Password should/i.test(m)?'パスワードは8文字以上にしてください。':/rate limit/i.test(m)?'しばらく時間をおいてから、もう一度お試しください。':'エラー：'+m;
 
 /* ---------- 画面 ---------- */
-const VIEWS=['read','cal','team','opp','members','maps','att','room','settings'];
+const VIEWS=['read','cal','team','opp','members','maps','att','recruit','room','settings'];
 function todayKey(){const d=new Date();if(d.getHours()<2)d.setDate(d.getDate()-1);return ymd(d)}
 function renderToday(){
   const t=TEAM?TEAM.name:'';
@@ -757,7 +758,7 @@ function render(){
   $$('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+v));
   $('#oppList').innerHTML=[...new Set([...S.matches,...S.scrims,...S.events.filter(e=>e.type==='スクリム')].map(m=>m.opponent).filter(Boolean))].map(o=>`<option>${h(o)}</option>`).join('');
   $('#matchList').innerHTML=matchRows(S.matches,true);
-  if(v==='team')renderTeam();if(v==='opp')renderOpp();if(v==='members')renderMembers();if(v==='att')renderAtt();if(v==='cal')renderCal();if(v==='read')renderToday();if(v==='maps')renderMaps();if(v==='att')renderBoard();if(v==='room')renderRoom();if(v==='settings')renderSettings();
+  if(v==='team')renderTeam();if(v==='opp')renderOpp();if(v==='members')renderMembers();if(v==='att')renderAtt();if(v==='cal')renderCal();if(v==='read')renderToday();if(v==='maps')renderMaps();if(v==='recruit')renderBoard();if(v==='room')renderRoom();if(v==='settings')renderSettings();
 }
 window.addEventListener('hashchange',render);
 document.addEventListener('change',e=>{
