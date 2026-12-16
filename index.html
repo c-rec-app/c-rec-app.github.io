@@ -262,6 +262,19 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
 </style>
 <style>
 .rteam{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+.seg{display:flex;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;min-height:44px;background:var(--bg);font-weight:700;padding:0 4px;font-size:14px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--gold);color:#17150b}
+.pform{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.pform textarea{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:inherit;font:14px/1.5 inherit}
+.lvt{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid #5d6b86;color:#cfd8ea}
+.pnote{margin:6px 0 0;font-size:13px;color:var(--ink);white-space:pre-wrap;word-break:break-word;background:var(--panel);border-radius:8px;padding:6px 10px}
+.pmeta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px;font-size:13px}
+.ent{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 0;border-top:1px dashed var(--line);font-size:14px}
+.kindL{font-size:12px;font-weight:700;color:var(--mute)}
+.pchat{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.pchat .msgs{display:grid;gap:6px;max-height:260px;overflow:auto;margin-bottom:8px}
 .secH{display:flex;align-items:center;gap:8px;margin:22px 0 8px;font-size:13px;font-weight:700;color:var(--gold);letter-spacing:.06em}
 .secH::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--gold)}
 .tdot{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--blueT);color:#cfe0ff;font-size:13px;font-weight:700;flex:none}
@@ -278,18 +291,53 @@ button.tc{cursor:pointer;border-color:var(--blue);color:#fff;background:var(--bl
 </style>
 <section class="view" id="v-recruit">
   <div class="card" style="margin-bottom:16px">
-    <div class="filter" style="margin:0;align-items:center"><button class="pri" data-act="openRecruit">スクリム募集</button><label>日付<input type="date" id="bDate"></label><button data-act="refreshBoard">更新</button><span class="muted" id="bMsg" role="status"></span></div>
-    <div id="recruitForm" hidden style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
-      <p style="margin:0 0 8px"><b>募集する時間を選んでください</b>（複数選べます）</p>
-      <div class="tsel" id="tSel"></div>
-      <div class="filter" style="margin:10px 0 0"><label>ほかの時間<input type="time" id="tCustom" step="1800"></label><button data-act="addCustomTime">追加</button><button class="pri" data-act="postSlots">この時間で募集する</button><button data-act="closeRecruit">やめる</button></div>
-      <p class="muted" id="planNote" style="margin:8px 0 0;font-size:13px"></p>
+    <div class="seg" id="rMode" role="tablist"><button data-act="rMode" data-m="scrim" aria-pressed="true">スクリム募集</button><button data-act="rMode" data-m="helper" aria-pressed="false">助っ人募集</button><button data-act="rMode" data-m="mixed" aria-pressed="false">混合募集</button></div>
+    <div class="filter" style="margin:12px 0 0;align-items:center"><label>日付<input type="date" id="bDate"></label><button data-act="refreshBoard">更新</button><span class="muted" id="bMsg" role="status"></span></div>
+    <div style="margin-top:10px"><span class="muted" style="font-size:13px">レベル帯で絞り込む（複数選べます）</span><div class="tsel lv" id="lvFilter" style="margin-top:6px"></div></div>
+
+    <div id="m-scrim">
+      <button class="pri" data-act="openRecruit" style="margin-top:14px">スクリムを募集する</button>
+      <div id="recruitForm" class="pform" hidden>
+        <p style="margin:0 0 8px"><b>募集する時間を選んでください</b>（複数選べます）</p>
+        <div class="tsel" id="tSel"></div>
+        <div class="filter" style="margin:10px 0 0"><label>ほかの時間<input type="time" id="tCustom" step="1800"></label><button data-act="addCustomTime">追加</button></div>
+        <p style="margin:14px 0 6px"><b>レベル帯</b>（複数選べます。選ばなければ指定なし）</p>
+        <div class="tsel lv" id="lvScrim"></div>
+        <label class="lbl" style="margin-top:12px">条件・メモ（自由記入）<textarea id="scrimNote" rows="2" maxlength="300" placeholder="例：BO5、HP→S&D→CTR、ルーム作成はこちら など"></textarea></label>
+        <div class="filter" style="margin:10px 0 0"><button class="pri" data-act="postSlots">この内容で募集する</button><button data-act="closeRecruit">やめる</button></div>
+        <p class="muted" id="planNote" style="margin:8px 0 0;font-size:13px"></p>
+      </div>
+      <div class="secH">自チームへのリクエスト</div>
+      <div id="incoming"></div>
+      <div class="secH">スクリム募集一覧</div>
+      <p class="muted" style="margin:0 0 4px;font-size:13px">ほかのチームの時間を押すと、スクリムのリクエストを送れます。</p>
+      <div id="rBoard"></div>
     </div>
-    <div class="secH">自チームへのリクエスト</div>
-    <div id="incoming"></div>
-    <div class="secH">募集一覧</div>
-    <p class="muted" style="margin:0 0 4px;font-size:13px">ほかのチームの時間を押すと、スクリムのリクエストを送れます。</p>
-    <div id="rBoard"></div>
+
+    <div id="m-helper" hidden>
+      <div class="filter" style="margin:14px 0 0"><button class="pri" data-act="openPost" data-k="helper_team">チームで助っ人を募集する</button><button class="pri" data-act="openPost" data-k="helper_solo">個人で助っ人に行く</button></div>
+      <div class="pslot" data-for="helper"></div>
+      <div class="secH">助っ人がほしいチーム</div>
+      <div id="listHelperTeam"></div>
+      <div class="secH">助っ人に行ける人</div>
+      <div id="listHelperSolo"></div>
+    </div>
+
+    <div id="m-mixed" hidden>
+      <button class="pri" data-act="openPost" data-k="mixed" style="margin-top:14px">混合を募集する</button>
+      <div class="pslot" data-for="mixed"></div>
+      <div class="secH">混合募集一覧</div>
+      <div id="listMixed"></div>
+    </div>
+
+    <div id="postForm" class="pform" hidden>
+      <p style="margin:0 0 10px"><b id="pfTitle"></b></p>
+      <div class="filter" style="margin:0"><label>時間<input type="time" id="pfTime" value="22:00"></label><label id="pfNeedL">募集人数<input type="number" id="pfNeed" min="1" max="30" value="1" inputmode="numeric" style="width:5em"></label></div>
+      <p style="margin:12px 0 6px"><b>レベル帯</b>（複数選べます。選ばなければ指定なし）</p>
+      <div class="tsel lv" id="lvPost"></div>
+      <label class="lbl" style="margin-top:12px">条件・メモ（自由記入）<textarea id="pfNote" rows="2" maxlength="300"></textarea></label>
+      <div class="filter" style="margin:10px 0 0"><button class="pri" data-act="submitPost">この内容で募集する</button><button data-act="closePost">やめる</button></div>
+    </div>
   </div>
 </section>
 <section class="view" id="v-att">
@@ -343,7 +391,7 @@ const CFG=window.CREC_CONFIG||{};
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let F=null,USER=null,TEAM=null,MYTEAMS=[],ROOMS=[],docsCh=null,boardCh=null,msgCh=null,curRoom=null,boardTimer=null;
 const isPaid=()=>!!TEAM&&TEAM.plan==='paid'&&(!TEAM.paid_until||new Date(TEAM.paid_until)>new Date());
-const ERR={bad_code:'招待コードが見つかりません。',free_limit:'無料プランでは、募集は1日1枠までです。',already_sent:'この時間にはもうリクエストを送っています。',slot_closed:'この募集はもう締め切られています。',own_slot:'自分のチームの募集にはリクエストできません。',forbidden:'権限がありません。',not_pending:'このリクエストはもう処理されています。',past_date:'過ぎた日付には募集できません。',not_signed_in:'ログインし直してください。'};
+const ERR={post_full:'この募集はもう満員です。',bad_time:'時間を入力してください。',bad_kind:'募集の種類が正しくありません。',bad_code:'招待コードが見つかりません。',free_limit:'無料プランでは、募集は1日1枠までです。',already_sent:'この時間にはもうリクエストを送っています。',slot_closed:'この募集はもう締め切られています。',own_slot:'自分のチームの募集にはリクエストできません。',forbidden:'権限がありません。',not_pending:'このリクエストはもう処理されています。',past_date:'過ぎた日付には募集できません。',not_signed_in:'ログインし直してください。'};
 ERR.empty_name=ERR.empty_name||'名前を入力してください';
 const errText=e=>{const m=String(e&&e.message||e||'');for(const k in ERR)if(m.includes(k))return ERR[k];return 'エラー：'+m};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -642,19 +690,87 @@ function chip(s,own){
   return`<button class="tc" data-act="sendReq" data-id="${h(s.slot_id)}" aria-label="${t}にリクエストを送る">${t}</button>`;
 }
 let boardBusy=false;
+const LEVELS=['中堅','以下','未満','未満未満'];
+let RMODE='scrim',LVF=new Set(),LVS=new Set(),LVP=new Set(),PFKIND='',POSTS=[],OPEN_POST=null,chatPost=null,pmCh=null,PMSGS=[];
+const KIND={helper_team:'助っ人募集（チーム）',helper_solo:'助っ人に行ける（個人）',mixed:'混合募集'};
+const lvTags=l=>(l&&l.length?l:['指定なし']).map(x=>`<span class="lvt">${h(x)}</span>`).join(' ');
+const lvMatch=l=>!LVF.size||!l||!l.length||l.some(x=>LVF.has(x));
+function lvButtons(el,set,withAll){
+  $(el).innerHTML=(withAll?`<button data-act="lvTog" data-w="${el}" data-l="" aria-pressed="${!set.size}">全て</button>`:'')+LEVELS.map(l=>`<button data-act="lvTog" data-w="${el}" data-l="${l}" aria-pressed="${set.has(l)}">${l}</button>`).join('');
+}
+function renderModes(){
+  $$('#rMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===RMODE));
+  for(const m of ['scrim','helper','mixed'])$('#m-'+m).hidden=m!==RMODE;
+  lvButtons('#lvFilter',LVF,true);
+}
+function openPostForm(kind){
+  PFKIND=kind;LVP.clear();
+  const f=$('#postForm');f.hidden=false;
+  const slot=$(`.pslot[data-for="${kind==='mixed'?'mixed':'helper'}"]`);slot.appendChild(f);
+  $('#pfTitle').textContent=kind==='helper_team'?'チームで助っ人を募集する':kind==='helper_solo'?'個人で助っ人に行く（助っ人募集一覧に載ります）':'混合を募集する';
+  $('#pfNeedL').hidden=kind==='helper_solo';$('#pfNeed').value=kind==='mixed'?4:1;
+  $('#pfNote').value='';$('#pfNote').placeholder=kind==='helper_solo'?'例：ARメイン、HP得意、23時まで など':'例：S&Dできる人、VCあり など';
+  lvButtons('#lvPost',LVP,false);
+}
+function postCard(P){
+  const full=P.status==='full',ents=P.entries||[];
+  const who=P.kind==='helper_solo'?`<span class="tdot" aria-hidden="true">${h([...(P.author||'?')][0])}</span><b>${h(P.author)}</b><span class="muted">（${h(P.team_name)}）</span>`:`<span class="tdot" aria-hidden="true">${h([...(P.team_name||'?')][0])}</span><b>${h(P.team_name)}</b><span class="muted">${h(P.author)}</span>`;
+  const count=P.kind==='helper_solo'?'':`<span>承認 <b class="num">${P.accepted}</b>/${P.need}人</span>${P.mine||P.kind==='mixed'?`<span>エントリー <b class="num">${P.accepted+P.pending}</b>人</span>`:''}`;
+  let act='';
+  if(P.mine)act=`<button class="mini" data-act="delPost" data-id="${h(P.post_id)}">取り下げ</button>`;
+  else if(P.my_status==='pending')act=`<span class="tc sent" style="min-height:36px;font-size:14px">承認待ち</span><button class="mini" data-act="cancelEntry" data-id="${h(P.my_entry)}">キャンセル</button>`;
+  else if(P.my_status==='accepted')act=`<span class="tag g" style="--c:var(--gold)">承認されました</span><button class="mini" data-act="cancelEntry" data-id="${h(P.my_entry)}">参加をやめる</button>`;
+  else if(full)act=`<span class="tc done" style="min-height:36px;font-size:14px">満員</span>`;
+  else act=`<button class="pri mini" data-act="applyPost" data-id="${h(P.post_id)}">${P.kind==='helper_team'?'助っ人に行く':P.kind==='helper_solo'?'来てもらう（声をかける）':'エントリーする'}</button>`;
+  const entList=P.mine?ents.map(e=>`<div class="ent"><b>${h(e.name)}</b><span class="muted">${h(e.team)}</span>${e.status==='pending'?`<button class="pri mini" data-act="decide" data-ok="1" data-id="${h(e.id)}">承認</button><button class="mini" data-act="decide" data-ok="" data-id="${h(e.id)}">見送り</button>`:`<span class="tag g" style="--c:var(--gold)">承認済み</span><button class="mini" data-act="decide" data-ok="" data-id="${h(e.id)}">外す</button>`}</div>`).join('')||'<p class="muted" style="margin:6px 0 0;font-size:13px">まだエントリーはありません。</p>'
+    :(ents.length?`<div class="pmeta"><span class="muted">参加：</span>${ents.map(e=>`<span>${h(e.name)}<span class="muted">${e.team?'（'+h(e.team)+'）':''}</span></span>`).join('、')}</div>`:'');
+  return`<div class="rteam" id="post-${h(P.post_id)}"><div class="kindL">${h(KIND[P.kind])}${full?' ・ 満員':''}</div>
+  <div class="rname" style="margin:4px 0 0"><b class="num" style="font-size:20px;margin-right:4px">${h(P.s_time)}</b>${who}</div>
+  <div class="pmeta">${lvTags(P.levels)}${count}</div>
+  ${P.note?`<p class="pnote">${h(P.note)}</p>`:''}
+  ${entList}
+  <div class="filter" style="margin:8px 0 0">${act}${P.can_chat?`<button class="mini" data-act="postChat" data-id="${h(P.post_id)}">${chatPost===P.post_id?'トークを閉じる':'トーク'}</button>`:''}</div>
+  ${chatPost===P.post_id?`<div class="pchat"><div class="msgs" id="pmsgs"></div><form id="pmForm" style="display:flex;gap:8px"><input id="pmIn" maxlength="1000" placeholder="メッセージを入力" style="flex:1" aria-label="メッセージ"><button class="pri">送信</button></form></div>`:''}
+  </div>`;
+}
+function drawPMsgs(){
+  const box=$('#pmsgs');if(!box)return;
+  box.innerHTML=PMSGS.length?PMSGS.map(m=>{const mine=USER&&m.user_id===USER.id;return`<div style="justify-self:${mine?'end':'start'};max-width:85%;background:${mine?'var(--blueT)':'var(--panel)'};border:1px solid var(--line);border-radius:12px;padding:6px 10px"><div class="muted" style="font-size:12px">${h(m.author)}</div><div style="white-space:pre-wrap;word-break:break-word">${h(m.body)}</div></div>`}).join(''):'<p class="muted" style="margin:0;font-size:13px">承認されたメンバーと募集した人だけが見られるトークです。</p>';
+  box.scrollTop=box.scrollHeight;
+}
+async function openPostChat(id){
+  if(pmCh){sb.removeChannel(pmCh);pmCh=null}
+  if(chatPost===id){chatPost=null;PMSGS=[];renderBoard();return}
+  chatPost=id;PMSGS=[];
+  const{data}=await sb.from('post_messages').select('id,user_id,author,body,created_at').eq('post_id',id).order('id',{ascending:true}).limit(300);
+  PMSGS=data||[];
+  pmCh=sb.channel('pm-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'post_messages',filter:'post_id=eq.'+id},p=>{if(!PMSGS.some(m=>m.id===p.new.id)){PMSGS.push(p.new);drawPMsgs()}}).subscribe();
+  await renderBoard();
+}
 async function renderBoard(){
   if(!TEAM||boardBusy)return;boardBusy=true;
   try{
+    renderModes();
     const d=$('#bDate');if(!d.value)d.value=todayKey();
     const date=d.value;
-    const[b,inc]=await Promise.all([sb.rpc('scrim_board',{p_team:TEAM.id,p_from:date}),sb.rpc('incoming_requests',{p_team:TEAM.id})]);
+    const t0=new Date();t0.setDate(t0.getDate()-2);
+    const[b,inc,ps]=await Promise.all([sb.rpc('scrim_board',{p_team:TEAM.id,p_from:date}),sb.rpc('incoming_requests',{p_team:TEAM.id}),sb.rpc('list_posts',{p_from:ymd(t0)})]);
     if(b.error){$('#bMsg').textContent=errText(b.error);return}
-    const rows=(b.data||[]).filter(r=>r.s_date===date),g=new Map();
+    POSTS=ps.data||[];
+    if(OPEN_POST){const P=POSTS.find(x=>x.post_id===OPEN_POST);OPEN_POST=null;if(P){const m=P.kind==='mixed'?'mixed':'helper';if(RMODE!==m||d.value!==P.s_date){RMODE=m;d.value=P.s_date;boardBusy=false;if(P.can_chat&&chatPost!==P.post_id){chatPost=null;await openPostChat(P.post_id)}else await renderBoard();setTimeout(()=>{const el=document.getElementById('post-'+P.post_id);if(el)el.scrollIntoView({block:'center'})},50);return}}}
+    // スクリム
+    const rows=(b.data||[]).filter(r=>r.s_date===date&&lvMatch(r.levels)),g=new Map();
     for(const r of rows){if(!g.has(r.team_id))g.set(r.team_id,{name:r.team_name,own:r.team_id===TEAM.id,slots:[]});g.get(r.team_id).slots.push(r)}
     const groups=[...g.values()].sort((a,b2)=>(b2.own-a.own)||a.name.localeCompare(b2.name,'ja'));
-    $('#rBoard').innerHTML=groups.length?groups.map(G=>{const pend=G.slots.some(x=>x.status==='open'&&x.pending>0);return`<div class="rteam"><div class="rname"><span class="tdot" aria-hidden="true">${h([...(G.name||"?")][0])}</span>${h(G.name)}${G.own?'<span class="tag g" style="--c:var(--gold)">自チーム</span>':''}${pend?'<span class="pend">保留あり</span>':''}</div><div class="rtimes">${G.slots.map(x=>chip(x,G.own)).join('')}</div></div>`}).join(''):'<p class="muted" style="margin:0">この日の募集はまだありません。</p>';
+    $('#rBoard').innerHTML=groups.length?groups.map(G=>{const pend=G.slots.some(x=>x.status==='open'&&x.pending>0);const lv=[...new Set(G.slots.flatMap(x=>x.levels||[]))].sort((a,b2)=>LEVELS.indexOf(a)-LEVELS.indexOf(b2));const notes=[...new Set(G.slots.map(x=>x.note).filter(Boolean))];return`<div class="rteam"><div class="rname"><span class="tdot" aria-hidden="true">${h([...(G.name||"?")][0])}</span>${h(G.name)}${G.own?'<span class="tag g" style="--c:var(--gold)">自チーム</span>':''}${pend?'<span class="pend">保留あり</span>':''}</div><div class="pmeta" style="margin:0 0 8px">${lvTags(lv)}</div>${notes.map(n=>`<p class="pnote" style="margin:0 0 8px">${h(n)}</p>`).join('')}<div class="rtimes">${G.slots.map(x=>chip(x,G.own)).join('')}</div></div>`}).join(''):`<p class="muted" style="margin:0">${LVF.size?'この条件に合う募集はありません。':'この日の募集はまだありません。'}</p>`;
     const incs=inc.data||[];
     $('#incoming').innerHTML=incs.length?incs.map(r=>`<div class="inc"><b class="num" style="font-size:18px">${h(String(r.s_date).slice(5).replace('-','/'))} ${h(r.s_time)}</b><span><span class="tdot" aria-hidden="true" style="margin-right:6px;vertical-align:middle">${h([...(r.from_name||"?")][0])}</span><b>${h(r.from_name)}</b> から</span><button class="pri mini" data-act="acceptReq" data-id="${h(r.req_id)}">承諾</button><button class="mini" data-act="cancelReq" data-id="${h(r.req_id)}">キャンセル</button></div>`).join(''):'<p class="muted" style="margin:0">保留中のリクエストはありません。</p>';
+    // 助っ人・混合
+    const of=k=>POSTS.filter(P=>P.kind===k&&P.s_date===date&&(P.mine||lvMatch(P.levels))).sort((a,b2)=>(b2.mine-a.mine)||a.s_time.localeCompare(b2.s_time));
+    const empty=`<p class="muted" style="margin:0">${LVF.size?'この条件に合う募集はありません。':'この日の募集はまだありません。'}</p>`;
+    const put2=(el,k)=>{const L=of(k);$(el).innerHTML=L.length?L.map(postCard).join(''):empty};
+    put2('#listHelperTeam','helper_team');put2('#listHelperSolo','helper_solo');put2('#listMixed','mixed');
+    drawPMsgs();
   }finally{boardBusy=false}
 }
 /* ---------- トークルーム ---------- */
@@ -739,6 +855,8 @@ function subscribeTeam(){
   boardCh=sb.channel('board-'+TEAM.id)
     .on('postgres_changes',{event:'*',schema:'public',table:'slots'},bd)
     .on('postgres_changes',{event:'*',schema:'public',table:'requests'},bd)
+    .on('postgres_changes',{event:'*',schema:'public',table:'posts'},bd)
+    .on('postgres_changes',{event:'*',schema:'public',table:'entries'},bd)
     .on('postgres_changes',{event:'*',schema:'public',table:'rooms'},()=>loadRooms())
     .subscribe();
   clearInterval(boardTimer);boardTimer=setInterval(()=>{if(location.hash==='#maps'&&curMap&&!busy&&!document.hidden)renderMaps();if(location.hash==='#recruit'&&!document.hidden)renderBoard()},30000);
@@ -798,7 +916,7 @@ document.addEventListener('click',async e=>{
   if(a==='enterTeam'){const t=MYTEAMS.find(x=>x.id===id);if(t)enterTeam(t)}
   if(a==='toGate'){showGate('team')}
   if(a==='copyCode'){if(!await copyText(TEAM.invite_code,$('#setMsg'),b))$('#setMsg').textContent='コピーできませんでした。コードを長押しして選んでください。'}
-  if(a==='openRecruit'){$('#recruitForm').hidden=false;renderTSel()}
+  if(a==='openRecruit'){$('#recruitForm').hidden=false;renderTSel();lvButtons('#lvScrim',LVS,false)}
   if(a==='closeRecruit'){$('#recruitForm').hidden=true;selTimes.clear()}
   if(a==='tTog'){const t=b.dataset.t;selTimes.has(t)?selTimes.delete(t):selTimes.add(t);renderTSel()}
   if(a==='addCustomTime'){const v=$('#tCustom').value;if(/^\d{2}:\d{2}$/.test(v)){selTimes.add(v);renderTSel()}}
@@ -806,10 +924,22 @@ document.addEventListener('click',async e=>{
     if(!selTimes.size){$('#bMsg').textContent='時間を選んでください。';return}
     b.disabled=true;const date=$('#bDate').value||todayKey(),errs=[];
     const oks=[];
-    for(const t of [...selTimes].sort()){const{error}=await sb.rpc('open_slot',{p_team:TEAM.id,p_date:date,p_time:t});if(error)errs.push(t+'：'+(/duplicate key/.test(error.message)?'すでに募集しています':errText(error)));else oks.push(t)}
-    b.disabled=false;selTimes.clear();$('#recruitForm').hidden=true;
+    for(const t of [...selTimes].sort()){const{error}=await sb.rpc('open_slot',{p_team:TEAM.id,p_date:date,p_time:t,p_levels:[...LVS],p_note:$('#scrimNote').value.trim()});if(error)errs.push(t+'：'+(/duplicate key/.test(error.message)?'すでに募集しています':errText(error)));else oks.push(t)}
+    b.disabled=false;selTimes.clear();LVS.clear();$('#scrimNote').value='';$('#recruitForm').hidden=true;
     $('#bMsg').textContent=[oks.length?oks.join('・')+'で募集を出しました。':'',...errs].filter(Boolean).join(' / ');renderBoard();
   }
+  if(a==='rMode'){RMODE=b.dataset.m;$('#postForm').hidden=true;renderBoard();return}
+  if(a==='lvTog'){const w=b.dataset.w,l=b.dataset.l,set=w==='#lvFilter'?LVF:w==='#lvScrim'?LVS:LVP;if(!l)set.clear();else set.has(l)?set.delete(l):set.add(l);lvButtons(w,set,w==='#lvFilter');if(w==='#lvFilter')renderBoard();return}
+  if(a==='openPost'){openPostForm(b.dataset.k);return}
+  if(a==='closePost'){$('#postForm').hidden=true;return}
+  if(a==='submitPost'){const t=$('#pfTime').value;if(!/^\d{2}:\d{2}$/.test(t)){$('#bMsg').textContent='時間を入力してください。';return}
+    b.disabled=true;const{error}=await sb.rpc('create_post',{p_kind:PFKIND,p_team:TEAM.id,p_date:$('#bDate').value||todayKey(),p_time:t,p_levels:[...LVP],p_note:$('#pfNote').value.trim(),p_need:+$('#pfNeed').value||1});b.disabled=false;
+    if(error){$('#bMsg').textContent=errText(error);return}$('#postForm').hidden=true;$('#bMsg').textContent='募集を出しました。';renderBoard();return}
+  if(a==='delPost'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='本当に取り下げる';return}const{error}=await sb.from('posts').delete().eq('id',id);$('#bMsg').textContent=error?errText(error):'募集を取り下げました。';if(chatPost===id){chatPost=null}renderBoard();return}
+  if(a==='applyPost'){b.disabled=true;const{error}=await sb.rpc('apply_post',{p_post:id,p_team:TEAM.id});$('#bMsg').textContent=error?errText(error):'エントリーしました。募集した人の承認を待っています。';renderBoard();return}
+  if(a==='cancelEntry'){b.disabled=true;const{error}=await sb.rpc('cancel_entry',{p_entry:id});$('#bMsg').textContent=error?errText(error):'取り消しました。';renderBoard();return}
+  if(a==='decide'){b.disabled=true;const{error}=await sb.rpc('decide_entry',{p_entry:id,p_accept:!!b.dataset.ok});$('#bMsg').textContent=error?errText(error):(b.dataset.ok?'承認しました。':'見送りにしました。');renderBoard();return}
+  if(a==='postChat'){openPostChat(id);return}
   if(a==='refreshBoard'){renderBoard()}
   if(a==='sendReq'){b.disabled=true;const{error}=await sb.rpc('send_request',{p_slot:id,p_from:TEAM.id});$('#bMsg').textContent=error?errText(error):'リクエストを送りました。承諾されるまで保留になります。';renderBoard()}
   if(a==='cancelReq'){b.disabled=true;const{error}=await sb.rpc('cancel_request',{p_req:id});$('#bMsg').textContent=error?errText(error):'キャンセルしました。';renderBoard()}
@@ -868,6 +998,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f||!F)return;const m=f.match(/^(us|them)\.(\d+)\.(k|d)$/);if(!m)return;const row=document.querySelectorAll(`#form [data-f^="${m[1]}.${m[2]}."]`);let k='',d='';row.forEach(x=>{if(x.dataset.f.endsWith('.k'))k=x.value;if(x.dataset.f.endsWith('.d'))d=x.value});const c=document.querySelector(`[data-kd="${m[1]}.${m[2]}"]`);if(c)c.innerHTML='<b>'+kdText(k,d)+'</b>'});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.dataset.newAlias){const p=S.players.find(q=>q.id===t.dataset.newAlias);const v=t.value.trim();if(p&&v)put('players',{...p,aliases:[...(p.aliases||[]),v]});else render()}});
+document.addEventListener('submit',async e=>{if(e.target.id!=='pmForm')return;e.preventDefault();const i=$('#pmIn'),body=i.value.trim();if(!body||!chatPost)return;i.value='';const{data,error}=await sb.from('post_messages').insert({post_id:chatPost,user_id:USER.id,author:MYNAME,body}).select('id,user_id,author,body,created_at').single();if(error){i.value=body;$('#bMsg').textContent=errText(error);return}if(data&&!PMSGS.some(m=>m.id===data.id)){PMSGS.push(data);drawPMsgs()}});
 document.addEventListener('submit',async e=>{
   if(e.target.id==='loginForm'){
     e.preventDefault();const b=$('#loginBtn'),email=$('#gEmail').value.trim(),password=$('#gPass').value;
@@ -954,7 +1085,8 @@ async function refreshPushOwner(){if(!USER||!pushOK()||Notification.permission!=
 /* 通知を押したときの移動先 */
 async function openFromUrl(url){
   let u;try{u=new URL(url,location.href)}catch(_){return}
-  const room=u.searchParams.get('room'),team=u.searchParams.get('team');
+  const room=u.searchParams.get('room'),team=u.searchParams.get('team'),post=u.searchParams.get('post');
+  if(post){OPEN_POST=post;if(history.replaceState&&location.search)history.replaceState(null,'',location.pathname+'#recruit');if(location.hash==='#recruit')renderBoard();else location.hash='recruit';return}
   if(history.replaceState&&location.search)history.replaceState(null,'',location.pathname+location.hash);
   if(!USER)return;
   if(team&&(!TEAM||TEAM.id!==team)){const t=MYTEAMS.find(x=>x.id===team);if(t)await enterTeam(t)}
@@ -967,7 +1099,7 @@ async function openFromUrl(url){
   if(u.hash&&u.hash!==location.hash)location.hash=u.hash.slice(1);
 }
 const START_URL=location.href;
-boot().then(()=>{refreshPushOwner();if(/[?&](room|team)=/.test(START_URL))openFromUrl(START_URL)}).catch(e=>{showGate('auth');$('#gMsg').textContent=errText(e)});
+boot().then(()=>{refreshPushOwner();if(/[?&](room|team|post)=/.test(START_URL))openFromUrl(START_URL)}).catch(e=>{showGate('auth');$('#gMsg').textContent=errText(e)});
 }
 </script>
 </body>
