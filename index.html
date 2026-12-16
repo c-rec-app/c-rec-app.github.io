@@ -56,13 +56,25 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
   <h1 style="margin:0;font:700 44px/1 'Barlow Condensed','Noto Sans JP',sans-serif">C-<span style="color:var(--gold)">REC</span></h1>
   <p class="muted" style="margin:6px 0 20px">スクリムの戦績・予定・募集を、チームで記録するアプリ</p>
   <div class="card" id="gAuth">
-    <h3>ログイン / 新規登録</h3>
-    <div style="display:grid;gap:10px">
-      <label class="lbl">メールアドレス<input type="email" id="gEmail" autocomplete="email" inputmode="email"></label>
-      <label class="lbl">パスワード（8文字以上）<input type="password" id="gPass" autocomplete="current-password" minlength="8"></label>
-      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="pri" data-act="signIn">ログイン</button><button data-act="signUp">新規登録</button></div>
+    <h3>ログイン</h3>
+    <form id="loginForm" style="display:grid;gap:10px">
+      <label class="lbl">メールアドレス<input type="email" id="gEmail" autocomplete="email" inputmode="email" required></label>
+      <label class="lbl">パスワード<input type="password" id="gPass" autocomplete="current-password" required></label>
+      <button class="pri" type="submit" id="loginBtn">ログイン</button>
       <p class="muted" id="gMsg" role="status" style="margin:0"></p>
-    </div>
+    </form>
+    <p style="margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line)">はじめての方は<br><button data-act="showSignUp" style="margin-top:8px;width:100%">新規登録はこちら</button></p>
+  </div>
+  <div class="card" id="gSignUp" hidden>
+    <h3>新規登録</h3>
+    <form id="signUpForm" style="display:grid;gap:10px">
+      <label class="lbl">メールアドレス<input type="email" id="sEmail" autocomplete="email" inputmode="email" required></label>
+      <label class="lbl">パスワード（8文字以上）<input type="password" id="sPass" autocomplete="new-password" minlength="8" required></label>
+      <label class="lbl">パスワード（確認のため、もう一度）<input type="password" id="sPass2" autocomplete="new-password" minlength="8" required></label>
+      <button class="pri" type="submit" id="signUpBtn">登録する</button>
+      <p class="muted" id="sMsg" role="status" style="margin:0"></p>
+    </form>
+    <p style="margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line)">アカウントをお持ちの方は<br><button data-act="showLogin" style="margin-top:8px;width:100%">ログインはこちら</button></p>
   </div>
   <div class="card" id="gTeam" hidden>
     <h3>チームを選ぶ</h3>
@@ -641,7 +653,7 @@ function renderSettings(){
 }
 /* ---------- ログインとチーム ---------- */
 function showGate(which){
-  document.body.classList.add('locked');$('#gAuth').hidden=which!=='auth';$('#gTeam').hidden=which!=='team';
+  document.body.classList.add('locked');$('#gAuth').hidden=which!=='auth';$('#gSignUp').hidden=which!=='signup';$('#gTeam').hidden=which!=='team';window.scrollTo(0,0);
   if(which==='team')$('#gMyTeams').innerHTML=MYTEAMS.length?'<b>参加しているチーム</b>'+MYTEAMS.map(t=>`<div style="margin-top:8px"><button data-act="enterTeam" data-id="${h(t.id)}">${h(t.name)} を開く</button></div>`).join(''):'';
 }
 async function boot(){
@@ -722,16 +734,8 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
-  if(a==='signIn'||a==='signUp'){
-    const email=$('#gEmail').value.trim(),password=$('#gPass').value;
-    if(!email||password.length<8){$('#gMsg').textContent='メールアドレスと、8文字以上のパスワードを入れてください。';return}
-    b.disabled=true;$('#gMsg').textContent=a==='signIn'?'ログイン中…':'登録中…';
-    try{
-      if(a==='signIn'){const{data,error}=await sb.auth.signInWithPassword({email,password});if(error){$('#gMsg').textContent=authErr(error.message);return}USER=data.user;$('#gMsg').textContent='';await afterLogin()}
-      else{const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error){$('#gMsg').textContent=authErr(error.message);return}
-        if(data.session){USER=data.user;$('#gMsg').textContent='';await afterLogin()}else $('#gMsg').textContent='確認メールを送りました。メールのリンクを開いてから、ここでログインしてください。'}
-    }finally{b.disabled=false}
-  }
+  if(a==='showSignUp'){showGate('signup');const e=$('#gEmail').value;if(e)$('#sEmail').value=e;$('#sMsg').textContent=''}
+  if(a==='showLogin'){showGate('auth');$('#gMsg').textContent=''}
   if(a==='signOut'){await sb.auth.signOut();[docsCh,boardCh,msgCh].forEach(c=>c&&sb.removeChannel(c));docsCh=boardCh=msgCh=null;TEAM=null;USER=null;MYTEAMS=[];showGate('auth')}
   if(a==='createTeam'||a==='joinTeam'){
     const disp=$('#gDisp').value.trim();if(!disp){$('#gTMsg').textContent='あなたの名前を入れてください。';$('#gDisp').focus();return}
@@ -812,6 +816,23 @@ document.addEventListener('click',async e=>{
 document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f||!F)return;const m=f.match(/^(us|them)\.(\d+)\.(k|d)$/);if(!m)return;const row=document.querySelectorAll(`#form [data-f^="${m[1]}.${m[2]}."]`);let k='',d='';row.forEach(x=>{if(x.dataset.f.endsWith('.k'))k=x.value;if(x.dataset.f.endsWith('.d'))d=x.value});const c=document.querySelector(`[data-kd="${m[1]}.${m[2]}"]`);if(c)c.innerHTML='<b>'+kdText(k,d)+'</b>'});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.dataset.newAlias){const p=S.players.find(q=>q.id===t.dataset.newAlias);const v=t.value.trim();if(p&&v)put('players',{...p,aliases:[...(p.aliases||[]),v]});else render()}});
 document.addEventListener('submit',async e=>{
+  if(e.target.id==='loginForm'){
+    e.preventDefault();const b=$('#loginBtn'),email=$('#gEmail').value.trim(),password=$('#gPass').value;
+    if(!email||!password){$('#gMsg').textContent='メールアドレスとパスワードを入れてください。';return}
+    b.disabled=true;$('#gMsg').textContent='ログイン中…';
+    try{const{data,error}=await sb.auth.signInWithPassword({email,password});if(error){$('#gMsg').textContent=authErr(error.message);return}USER=data.user;$('#gMsg').textContent='';await afterLogin()}finally{b.disabled=false}
+    return;
+  }
+  if(e.target.id==='signUpForm'){
+    e.preventDefault();const b=$('#signUpBtn'),email=$('#sEmail').value.trim(),password=$('#sPass').value;
+    if(password.length<8){$('#sMsg').textContent='パスワードは8文字以上にしてください。';return}
+    if(password!==$('#sPass2').value){$('#sMsg').textContent='確認用のパスワードが一致していません。';return}
+    b.disabled=true;$('#sMsg').textContent='登録中…';
+    try{const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error){$('#sMsg').textContent=authErr(error.message);return}
+      if(data.session){USER=data.user;$('#sMsg').textContent='';await afterLogin()}else{$('#sMsg').textContent='確認メールを送りました。メールのリンクを開いてから、ログインしてください。'}}
+    finally{b.disabled=false}
+    return;
+  }
   if(e.target.id!=='msgForm')return;e.preventDefault();
   const i=$('#msgIn'),body=i.value.trim();if(!body||!curRoom)return;i.value='';
   const{data,error}=await sb.from('messages').insert({room_id:curRoom,team_id:TEAM.id,user_id:USER.id,author:MYNAME,body}).select('id,team_id,author,body,created_at').single();
