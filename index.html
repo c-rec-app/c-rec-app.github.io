@@ -135,22 +135,28 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
   </div>
   <div class="card" id="claudeRead" hidden style="margin-top:16px">
     <h3>自分のClaudeで読み取る</h3>
-    <p style="margin:0 0 6px"><b>はじめに1回だけ</b></p>
-    <ol style="margin:0 0 12px;padding-left:1.3em;line-height:1.8">
-      <li>「読み取り用の文をコピー」を押す</li>
-      <li>Claudeで新しいプロジェクトを作り（名前は「C-REC 読み取り」など）、プロジェクトの「指示（Instructions）」にコピーした文を貼り付けて保存する</li>
+    <ol class="steps">
+      <li><div><b>Claudeを開く</b><div class="muted" id="openNote">読み取りの指示が入った状態で、Claudeの新しいチャットが開きます。</div><button class="pri" data-act="openClaude" style="margin-top:8px">Claudeを開く</button></div></li>
+      <li><div><b>スクショを送る</b><div class="muted">Claudeで戦績画面のスクショを選んで送ります。何枚まとめてもOKです。<span id="pasteHint">入力欄に指示が入っていなければ、入力欄を長押しして「ペースト」してから送ってください。</span></div></div></li>
+      <li><div><b>答えをコピーする</b><div class="muted">Claudeの答えが出たら、答えの下にあるコピーボタンを押します。</div></div></li>
+      <li><div><b>C-RECに戻って読み込む</b><div class="muted">押すと確認画面が開きます。名前と数字を確かめて保存してください。</div><button class="pri" data-act="pasteAns" style="margin-top:8px">貼り付けて読み込む</button></div></li>
     </ol>
-    <p style="margin:0 0 6px"><b>毎回やること</b></p>
-    <ol style="margin:0 0 12px;padding-left:1.3em;line-height:1.8">
-      <li>Claudeの「C-REC 読み取り」プロジェクトで、戦績画面のスクショを送る（文は不要）</li>
-      <li>Claudeの答えの右上にあるコピーボタンを押す</li>
-      <li>C-RECに戻って「貼り付けて読み込む」を押す</li>
-    </ol>
-    <div class="filter" style="margin:0"><button class="pri" data-act="pasteAns">貼り付けて読み込む</button><button data-act="copyPrompt">読み取り用の文をコピー</button><a href="https://claude.ai/projects" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;color:inherit;text-decoration:none;font-weight:500">Claudeを開く</a></div>
-    <p class="muted" style="font-size:13px;margin:8px 0 0">プロジェクトを使わない場合は、毎回スクショと一緒に「読み取り用の文」を送ってください。うまく貼り付けられないときは、下の枠に貼って「読み込む」を押します。</p>
-    <textarea id="claudeAns" rows="5" style="width:100%;margin-top:12px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:inherit;font:14px/1.4 ui-monospace,monospace" placeholder="ここにClaudeの答えを貼り付け" aria-label="Claudeの答え"></textarea>
-    <div class="filter" style="margin:8px 0 0"><button class="pri" data-act="loadAns">読み込む</button><span class="muted" id="claudeMsg" role="status"></span></div>
-    <p class="muted" style="font-size:13px;margin:6px 0 0">読み取りには、あなたのClaudeのアカウントと利用枠を使います。C-RECに画像は送られません。</p>
+    <p class="muted" id="claudeMsg" role="status" style="margin:10px 0 0"></p>
+    <details class="more"><summary>「貼り付けて読み込む」がうまくいかないとき</summary>
+      <p class="muted" style="font-size:13px;margin:8px 0 0">下の枠を長押しして、Claudeの答えを貼り付けてから「読み込む」を押してください。</p>
+      <textarea id="claudeAns" rows="5" style="width:100%;margin-top:8px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:inherit;font:14px/1.4 ui-monospace,monospace" placeholder="ここにClaudeの答えを貼り付け" aria-label="Claudeの答え"></textarea>
+      <div class="filter" style="margin:8px 0 0"><button class="pri" data-act="loadAns">読み込む</button></div>
+    </details>
+    <details class="more"><summary>毎回の指示を省きたいとき（Claudeのプロジェクトを使う）</summary>
+      <p class="muted" style="font-size:13px;margin:8px 0 6px">Claudeのプロジェクトに指示を入れておくと、手順1でそのプロジェクトが開き、スクショを送るだけで読み取れます。設定はこの端末だけに保存されます。</p>
+      <ol style="margin:0;padding-left:1.3em;line-height:1.8;font-size:14px">
+        <li><button class="mini" data-act="copyPrompt">指示をコピー</button></li>
+        <li><a class="btnlink" href="https://claude.ai/projects" target="_blank" rel="noopener">Claudeでプロジェクトを作る</a>：名前は「C-REC 読み取り」など。「指示（Instructions）」に貼り付けて保存</li>
+        <li>プロジェクトを開いたときのURL（https://claude.ai/project/…）をコピーして、下に貼り付けて登録</li>
+      </ol>
+      <div class="filter" style="margin:8px 0 0"><input id="projUrl" placeholder="https://claude.ai/project/..." style="flex:1;min-width:12em" inputmode="url"><button data-act="saveProj">登録</button><button data-act="clearProj">登録を消す</button></div>
+    </details>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">読み取りには、あなたのClaudeのアカウントと利用枠を使います。C-RECに画像は送られません。</p>
   </div>
   <div id="form" style="margin-top:20px"></div>
   <h3 style="margin:28px 0 8px">登録済みの試合</h3>
@@ -275,6 +281,13 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
 .kindL{font-size:12px;font-weight:700;color:var(--mute)}
 .pchat{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
 .pchat .msgs{display:grid;gap:6px;max-height:260px;overflow:auto;margin-bottom:8px}
+.steps{list-style:none;counter-reset:st;margin:0;padding:0;display:grid;gap:10px}
+.steps li{counter-increment:st;display:flex;gap:12px;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+.steps li::before{content:counter(st);flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#17150b;font-weight:800}
+.steps .muted{font-size:13px;margin-top:2px}
+details.more{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+details.more summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px}
+.btnlink{color:var(--gold);font-weight:700}
 .secH{display:flex;align-items:center;gap:8px;margin:22px 0 8px;font-size:13px;font-weight:700;color:var(--gold);letter-spacing:.06em}
 .secH::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--gold)}
 img.tdot{object-fit:cover;background:var(--line);padding:0}
@@ -962,10 +975,16 @@ document.addEventListener('click',async e=>{
   if(a==='roomList'){curRoom=null;if(msgCh){sb.removeChannel(msgCh);msgCh=null}renderRoom()}
   if(a==='saveRoomCode'){const v=$('#roomCodeIn').value.trim();const{error}=await sb.rpc('set_room_code',{p_room:curRoom,p_code:v});$('#roomMsg').textContent=error?errText(error):'ルームIDを保存しました。相手チームにも表示されます。';await loadRooms()}
   if(a==='copyRoomCode'){if(!await copyText($('#roomCodeIn').value,$('#roomMsg'),b))$('#roomMsg').textContent='コピーできませんでした。ルームIDを長押しして選んでください。'}
-  if(a==='claudeOpen'){const c=$('#claudeRead');c.hidden=!c.hidden;if(!c.hidden)c.scrollIntoView({behavior:'smooth',block:'start'})}
-  if(a==='copyPrompt'){if(await copyText(PROMPT,$('#claudeMsg'),b))$('#claudeMsg').textContent='コピー完了。Claudeのプロジェクトの「指示」に貼り付けてください。';else{$('#claudeAns').value=PROMPT;$('#claudeAns').select();$('#claudeMsg').textContent='自動でコピーできませんでした。枠に出した文を全部選んでコピーしてください。'}}
+  if(a==='claudeOpen'){const c=$('#claudeRead');c.hidden=!c.hidden;renderOpenNote();if(!c.hidden)c.scrollIntoView({behavior:'smooth',block:'start'})}
+  if(a==='copyPrompt'){if(await copyText(PROMPT,null,b))$('#claudeMsg').textContent='コピー完了。Claudeのプロジェクトの「指示」に貼り付けてください。';else{$('#claudeAns').value=PROMPT;$('#claudeAns').closest('details').open=true;$('#claudeAns').select();$('#claudeMsg').textContent='自動でコピーできませんでした。枠に出した文を全部選んでコピーしてください。'}}
+  if(a==='openClaude'){const pj=projUrl();let ok=true;if(!pj){try{navigator.clipboard.writeText(PROMPT).catch(()=>{})}catch(_){ok=false}}
+    window.open(pj||'https://claude.ai/new?q='+encodeURIComponent(PROMPT),'_blank','noopener');
+    $('#claudeMsg').textContent=pj?'Claudeのプロジェクトを開きました。スクショを送ってください。':'Claudeを開きました。指示はコピーもしてあるので、入っていなければ貼り付けてください。'}
+  if(a==='saveProj'){const v=$('#projUrl').value.trim();if(!/^https:\/\/claude\.ai\/project\/[\w-]+/.test(v)){$('#claudeMsg').textContent='https://claude.ai/project/ で始まるURLを貼り付けてください。';return}try{localStorage.setItem('crec-proj',v)}catch(_){}renderOpenNote();$('#claudeMsg').textContent='登録しました。手順1でこのプロジェクトが開きます。'}
+  if(a==='clearProj'){try{localStorage.removeItem('crec-proj')}catch(_){}$('#projUrl').value='';renderOpenNote();$('#claudeMsg').textContent='登録を消しました。'}
   if(a==='pasteAns'){let t='';try{t=await navigator.clipboard.readText()}catch(_){}
-    if(!t){$('#claudeMsg').textContent='貼り付けられませんでした。下の枠に長押しで貼り付けて「読み込む」を押してください。';$('#claudeAns').focus();return}
+    if(t&&t.trim()===PROMPT.trim()){$('#claudeMsg').textContent='まだClaudeの答えがコピーされていません。Claudeの答えの下のコピーボタンを押してから、もう一度押してください。';return}
+    if(!t){$('#claudeMsg').textContent='貼り付けられませんでした。下の「うまくいかないとき」を開き、枠に長押しで貼り付けて「読み込む」を押してください。';$('#claudeAns').closest('details').open=true;$('#claudeAns').focus();return}
     try{loadAnswer(t);$('#claudeMsg').textContent=''}catch(_){$('#claudeMsg').textContent='コピーした内容が戦績の答えではないようです。Claudeの答えのコピーボタンを押してから、もう一度お試しください。'}}
   if(a==='loadAns'){try{loadAnswer($('#claudeAns').value);$('#claudeAns').value='';$('#claudeMsg').textContent=''}catch(_){$('#claudeMsg').textContent='読み込めませんでした。Claudeの答えを最初から最後まで全部貼り付けてください。'}}
   if(a==='manual'){$('#readMsg').textContent='';openForm(blank())}
@@ -1044,6 +1063,9 @@ drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over'
 sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_OUT'){TEAM=null;USER=null}});
 
 
+
+function projUrl(){try{const v=localStorage.getItem('crec-proj')||'';return /^https:\/\/claude\.ai\/project\/[\w-]+/.test(v)?v:''}catch(_){return ''}}
+function renderOpenNote(){const pj=projUrl();$('#openNote').textContent=pj?'登録したClaudeのプロジェクトが開きます。':'読み取りの指示が入った状態で、Claudeの新しいチャットが開きます。';$('#pasteHint').hidden=!!pj;if(pj&&document.activeElement!==$('#projUrl'))$('#projUrl').value=pj}
 /* ---------- アイコン ---------- */
 const TICON={},UAV={},icoWant={t:new Set(),u:new Set()};let icoT=null;
 const okImg=x=>typeof x==='string'&&x.startsWith('data:image/');
