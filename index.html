@@ -950,7 +950,7 @@ function subscribeTeam(){
     .subscribe();
   clearInterval(boardTimer);boardTimer=setInterval(()=>{if(location.hash==='#maps'&&curMap&&!busy&&!document.hidden)renderMaps();if(location.hash==='#recruit'&&!document.hidden)renderBoard()},30000);
 }
-const authErr=m=>/Invalid login/i.test(m)?'メールアドレスかパスワードが違います。':/Email not confirmed/i.test(m)?'確認メールのリンクをまだ開いていないようです。メールを確認してください。':/already registered/i.test(m)?'このメールアドレスは登録済みです。ログインしてください。':/Password should/i.test(m)?'パスワードは8文字以上にしてください。':/rate limit/i.test(m)?'しばらく時間をおいてから、もう一度お試しください。':'エラー：'+m;
+const authErr=m=>/Invalid login/i.test(m)?'メールアドレスかパスワードが違います。':/Email not confirmed/i.test(m)?'確認メールのリンクをまだ開いていないようです。メールを確認してください。':/already registered/i.test(m)?'このメールアドレスは登録済みです。ログインしてください。':/Password should/i.test(m)?'パスワードは8文字以上にしてください。':/email rate limit/i.test(m)?'いま登録が集中していて、確認メールを送れませんでした。何度も押さずに、1時間ほどおいてからもう一度「登録する」を押してください。':/rate limit/i.test(m)?'押す回数が多すぎました。1分ほど待ってから、1回だけ押してください。':'エラー：'+m;
 
 /* ---------- 画面 ---------- */
 const VIEWS=['read','cal','team','opp','members','maps','att','recruit','room','settings'];
