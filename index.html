@@ -217,14 +217,20 @@ input,select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid v
 .mem{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .chip{display:inline-flex;align-items:center;gap:4px;background:var(--blueT);border-radius:999px;padding:2px 4px 2px 10px;margin:2px;font-size:14px}
 .chip button{min-height:28px;padding:0 8px;border:0;background:none}
-@media(max-width:700px){.mem{grid-template-columns:1fr 1fr}.mem .al{grid-column:1/-1}}
+@media(max-width:700px){.mem{grid-template-columns:1fr 1fr}.mem .al{grid-column:1/-1}
+.alrow{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:2px 0}
+.chip.cur{background:var(--gold);color:#17150b;font-weight:700;padding:2px 10px}
+.altog{min-height:32px;padding:0 10px;font-size:13px}
+.altog:disabled{opacity:.45}
+.aladd{min-height:32px;min-width:36px;padding:0;font-size:18px;font-weight:700}
+.alold{display:flex;flex-wrap:wrap;gap:2px;margin:4px 0 0;padding:6px 8px;background:var(--bg);border-radius:8px}}
 </style>
 <section class="view" id="v-members">
   <div class="card nudge" id="memNudge2" hidden><b>はじめに：チームのメンバーを登録します</b><p style="margin:4px 0 0">下の「メンバーを追加」に、1人ずつ表示名・UID・今のIGNを入れて「追加」を押してください。IGNはゲーム内の名前を記号までそのまま入れると、スクショから自動で紐づきます。全員入れたら「戦績を登録」タブへ進みます。</p></div>
   <div class="card">
     <h3>メンバーを追加</h3>
     <div class="filter" style="margin:0"><label>表示名<input id="mName"></label><label>UID<input id="mUid" inputmode="numeric"></label><label>今のIGN<input id="mIgn"></label><button class="pri" data-act="addMem">追加</button></div>
-    <p class="muted" style="margin:10px 0 0">戦績はUIDで管理します。スクショのIGNは下の「IGN履歴」と照合して自動で紐づくので、名前を変えた人は新しいIGNを足すだけで過去の成績とつながります。</p>
+    <p class="muted" style="margin:10px 0 0">戦績はUIDで管理します。スクショのIGNは、今のIGNと過去のIGNのすべてと照合して自動で紐づきます。名前を変えた人は「＋」で新しいIGNを足すだけで、過去の成績とつながります（前のIGNは「過去のIGN」に入ります）。</p>
   </div>
   <div id="memList" style="margin-top:12px"></div>
   <div class="card" style="margin-top:24px">
@@ -630,8 +636,18 @@ function renderOpp(){
 }
 
 /* ---------- メンバー・出欠 ---------- */
+const ALOPEN=new Set();let ALADD='';
 function renderMembers(){
-  $('#memList').innerHTML=S.players.length?S.players.map(p=>`<div class="mem"><input data-pf="name" data-id="${h(p.id)}" value="${h(p.name)}" aria-label="表示名"><input data-pf="uid" data-id="${h(p.id)}" value="${h(p.uid)}" placeholder="UID未設定" inputmode="numeric" aria-label="UID"><div class="al"><span class="muted">IGN履歴：</span>${(p.aliases||[]).map((a,i)=>`<span class="chip">${h(a)}<button data-act="rmAlias" data-id="${h(p.id)}" data-i="${i}" aria-label="削除">×</button></span>`).join('')}<button data-act="addAlias" data-id="${h(p.id)}" style="min-height:32px;padding:0 10px">＋IGN</button></div><button data-act="delMem" data-id="${h(p.id)}">削除</button></div>`).join(''):'<p class="muted">メンバーがいません。上で追加するか、戦績登録時に「新メンバーとして登録」を選んでください。</p>';
+  $('#memList').innerHTML=S.players.length?S.players.map(p=>{
+    const al=p.aliases||[],cur=al.length?al[al.length-1]:'',old=al.slice(0,-1),open=ALOPEN.has(p.id);
+    return`<div class="mem"><input data-pf="name" data-id="${h(p.id)}" value="${h(p.name)}" aria-label="表示名"><input data-pf="uid" data-id="${h(p.id)}" value="${h(p.uid)}" placeholder="UID未設定" inputmode="numeric" aria-label="UID">
+    <div class="al"><div class="alrow"><span class="muted">今のIGN</span>${cur?`<span class="chip cur">${h(cur)}</span>`:'<span class="muted">未設定</span>'}
+      <button class="altog" data-act="togAlias" data-id="${h(p.id)}" aria-expanded="${open}" ${old.length?'':'disabled'}>${open?'▲':'▼'} 過去のIGN ${old.length}</button>
+      <button class="aladd" data-act="addAlias" data-id="${h(p.id)}" aria-label="IGNを追加">＋</button></div>
+      ${ALADD===p.id?`<div class="alrow"><input data-new-alias="${h(p.id)}" placeholder="新しいIGN" style="flex:1;min-width:9em"><button class="pri mini" data-act="saveAlias" data-id="${h(p.id)}">追加</button><button class="mini" data-act="cancelAlias">やめる</button></div>`:''}
+      ${open&&old.length?`<div class="alold">${old.map((x,i)=>`<span class="chip">${h(x)}<button data-act="rmAlias" data-id="${h(p.id)}" data-i="${i}" aria-label="${h(x)}を削除">×</button></span>`).reverse().join('')}</div>`:''}
+    </div><button data-act="delMem" data-id="${h(p.id)}">削除</button></div>`}).join(''):'<p class="muted">メンバーがいません。上で追加するか、戦績登録時に「新メンバーとして登録」を選んでください。</p>';
+  if(ALADD){const i=document.querySelector(`[data-new-alias="${ALADD}"]`);if(i&&document.activeElement!==i)i.focus()}
 }
 const CYC=['','○','△','×'];
 /* ---------- マップ・作戦ボード ---------- */
@@ -1074,7 +1090,10 @@ document.addEventListener('click',async e=>{
   if(a==='addMem'){const name=$('#mName').value.trim(),ign=$('#mIgn').value.trim();if(!name&&!ign)return;await put('players',{id:newId(),name:name||ign,uid:$('#mUid').value.trim(),aliases:ign?[ign]:[]});$('#mName').value=$('#mUid').value=$('#mIgn').value=''}
   if(a==='delMem'){if(b.dataset.sure)del('players',id);else{b.dataset.sure=1;b.textContent='本当に削除'}}
   if(a==='rmAlias'){const p=S.players.find(q=>q.id===id);if(p)put('players',{...p,aliases:p.aliases.filter((_,i)=>i!==+b.dataset.i)})}
-  if(a==='addAlias'){const wrap=b.parentElement;wrap.insertAdjacentHTML('beforeend',`<input data-new-alias="${h(id)}" placeholder="新しいIGN（Enter）" style="width:12em">`);b.remove();wrap.querySelector('input').focus()}
+  if(a==='addAlias'){ALADD=id;renderMembers();return}
+  if(a==='cancelAlias'){ALADD='';renderMembers();return}
+  if(a==='saveAlias'){addAliasFrom(document.querySelector(`[data-new-alias="${id}"]`));return}
+  if(a==='togAlias'){ALOPEN.has(id)?ALOPEN.delete(id):ALOPEN.add(id);renderMembers();return}
   if(a==='addScrim'){const d=$('#sDate').value;if(!d)return $('#sDate').focus();await put('events',{id:newId(),type:'スクリム',date:d,time:$('#sTime').value,opponent:$('#sOpp').value.trim(),note:$('#sNote').value.trim()});$('#sOpp').value=$('#sNote').value=''}
   if(a==='delScrim'){if(b.dataset.sure)del(b.dataset.col||'scrims',id);else{b.dataset.sure=1;b.textContent='本当に削除'}}
   if(a==='calMove'){const n=+b.dataset.n;if(n===0){const d=new Date();calM={y:d.getFullYear(),m:d.getMonth()};selDay=today()}else{const d=new Date(calM.y,calM.m+n,1);calM={y:d.getFullYear(),m:d.getMonth()}}renderCal()}
@@ -1106,7 +1125,8 @@ document.addEventListener('click',async e=>{
   if(a==='cyc'){cycAtt(b);return}
 });
 document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f||!F)return;const m=f.match(/^(us|them)\.(\d+)\.(k|d)$/);if(!m)return;const row=document.querySelectorAll(`#form [data-f^="${m[1]}.${m[2]}."]`);let k='',d='';row.forEach(x=>{if(x.dataset.f.endsWith('.k'))k=x.value;if(x.dataset.f.endsWith('.d'))d=x.value});const c=document.querySelector(`[data-kd="${m[1]}.${m[2]}"]`);if(c)c.innerHTML='<b>'+kdText(k,d)+'</b>'});
-document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.dataset.newAlias){const p=S.players.find(q=>q.id===t.dataset.newAlias);const v=t.value.trim();if(p&&v)put('players',{...p,aliases:[...(p.aliases||[]),v]});else render()}});
+function addAliasFrom(t){if(!t)return;const p=S.players.find(q=>q.id===t.dataset.newAlias),v=t.value.trim();ALADD='';if(p&&v){const rest=(p.aliases||[]).filter(a=>norm(a)!==norm(v));put('players',{...p,aliases:[...rest,v]})}else renderMembers()}
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&!e.isComposing&&t.dataset.newAlias){e.preventDefault();addAliasFrom(t)}});
 document.addEventListener('submit',async e=>{if(e.target.id!=='pmForm')return;e.preventDefault();const i=$('#pmIn'),body=i.value.trim();if(!body||!chatPost)return;i.value='';const{data,error}=await sb.from('post_messages').insert({post_id:chatPost,user_id:USER.id,author:MYNAME,body}).select('id,user_id,author,body,created_at').single();if(error){i.value=body;$('#bMsg').textContent=errText(error);return}if(data&&!PMSGS.some(m=>m.id===data.id)){PMSGS.push(data);drawPMsgs()}});
 document.addEventListener('submit',async e=>{
   if(e.target.id==='loginForm'){
